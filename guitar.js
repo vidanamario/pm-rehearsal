@@ -80,7 +80,8 @@ const Guitar = (() => {
     for(const p of points) {
       const peers=points.filter(q=>q.f===p.f);
       // Stagger fingertips sharing a fret to leave room for their pads.
-      const inset=peers.length===1?.22:.2+.54*peers.indexOf(p)/(peers.length-1);
+      const spread=peers.length===2 && Math.abs(peers[1].s-peers[0].s)>2 ? .23 : .54;
+      const inset=peers.length===1 ? .22 : .2+spread*(1-peers.indexOf(p)/(peers.length-1));
       p.mm=fretMm(p.f)-inset*(fretMm(p.f)-fretMm(p.f-1));
     }
     for(const p of points) for(const q of points) if(q.n>p.n) {
@@ -91,7 +92,7 @@ const Guitar = (() => {
   }
 
   const bar=3.2, step=.012, shift=.32;
-  const pattern=[[0,1],[1.6,1],[2.4,-1]];
+  const pattern=[[0,1],[1.6,1],[2,-1]];
   function study(order=['G','C','Em','D']) {
     check(order.length,'Empty exercise');
     check(order.every(name=>['G','C','Em','D'].includes(name)),'Unsupported study grip');
@@ -106,7 +107,7 @@ const Guitar = (() => {
         const stroke={i,t,end,dir,first:list[0].s,last:list.at(-1).s};
         strokes.push(stroke);
         list.forEach((p,j)=>attacks.push({...p,i,t:t+step*j,dir,
-          until:Math.min((i+1)*bar-shift-.045,t+(offset===0?1.45:.69))}));
+          until:Math.min((i+1)*bar-shift-.045,t+(offset===0?1.45:dir>0?.38:.8))}));
       }
     });
     return {grips,strokes,attacks,duration:bar*grips.length};
@@ -133,7 +134,7 @@ const Guitar = (() => {
     const fingers=[null];
     for(let n=1;n<=4;n++) {
       const p=g.fingers[n];
-      fingers.push(p?{...p,lift:0}:{n,s:n===4?5.8:3.8,mm:center-offsets[n],lift:19});
+      fingers.push(p?{...p,lift:0}:{n,s:n===4?5.35:n===3?2.4:3.8,mm:center-offsets[n],lift:n===3?29:19});
     }
     return {center,fingers};
   }

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open chords · Suno Studio</title>
+<link rel="stylesheet" href="study.css">
+</head>
+<body id="guitar-study">
+<main>
+<header>
+  <a href="index.html" title="Open the full app with its recording library">← &nbsp;Rehearsal room</a>
+  <span class="label">SUNO STUDIO &nbsp; / &nbsp; GUITAR</span>
+</header>
+<div class="title">
+  <h1>Open chords</h1>
+  <span>Standard tuning &nbsp; / &nbsp; 75 BPM &nbsp; / &nbsp; 4⁄4</span>
+</div>
+<div class="workspace">
+ <section class="stage">
+  <div class="tabs" id="views"><button data-view="fret">Fretting</button><button data-view="pick">Picking</button><button data-view="player">Player</button></div>
+  <div class="frame">
+   <canvas id="viewport" aria-label="Guitarist. Drag to orbit. Scroll or pinch to zoom."></canvas>
+   <canvas id="points" aria-hidden="true"></canvas>
+   <p id="webglNotice" hidden>3D needs WebGL. The chord diagrams, tab and sound still work.</p>
+   <span id="cue" hidden></span>
+  </div>
+  <div class="toolbar" id="camera">
+   <select id="view5" aria-label="Camera angle"><option value="front">Front</option><option value="player">Over shoulder</option><option value="side">From nut</option><option value="neck">From bridge</option><option value="top">Above</option><option value="back">Behind</option><option value="custom" disabled>Custom</option></select>
+   <button id="left5" aria-label="Rotate left">↶</button><button id="right5" aria-label="Rotate right">↷</button>
+   <button id="minus5" aria-label="Zoom out">−</button><button id="plus5" aria-label="Zoom in">+</button>
+   <button id="home5">Reset</button><button id="cut5">See through</button><button id="marks" class="on">Markers</button>
+  </div>
+ </section>
+ <section class="readout">
+  <div class="summary"><strong id="symbol"></strong><span id="coming"></span></div>
+  <div id="diagram"></div>
+  <div class="legend"><span><i>I</i>Index</span><span><i>M</i>Middle</span><span><i>R</i>Ring</span><span><i>P</i>Pinky</span></div>
+  <p id="tip"></p>
+ </section>
+</div>
+<div class="transport">
+ <button id="start">▶ &nbsp;Play</button>
+ <input id="scrub" type="range" min="0" step=".001" value="0" aria-label="Position in exercise">
+ <output id="clock"></output>
+ <select id="rate" aria-label="Speed"><option value="1">100%</option><option value=".75">75%</option><option value=".5">50%</option><option value=".25">25%</option></select>
+ <button id="solo" aria-pressed="false">Loop chord</button>
+</div>
+<div class="scoretop"><b>Tablature</b><span id="stroke"></span>
+ <button id="step" title="Pause on the next string attack">Next string →</button></div>
+<div id="tabs"></div>
+<footer>Choose a chord to jump. Space plays or pauses. Use ← and → to change chord. &nbsp; × skip &nbsp; ○ open &nbsp; · &nbsp; Synthesized practice tones</footer>
+</main>
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+<script src="guitar.js"></script>
+<script src="tones.js"></script>
+<script src="study.js"></script>
+</body>
+</html>
