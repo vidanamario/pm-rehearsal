@@ -3,7 +3,7 @@
 const lesson = (() => {
   const full=Guitar.study();
   let score=full, isolate=-1, source, buffer, lastKey='', animation;
-  const colors=['','#ad3c3a','#5654a6','#23725c','#a65c14'];
+  const colors=['','#202020','#202020','#202020','#202020'];
   const tips=[
     'Middle on low E, index on A, pinky on high e. Let the three inner open strings ring.',
     'Start on A. Arch the index on B so the open high e stays clear.',
@@ -11,7 +11,7 @@ const lesson = (() => {
     'Start on open D. Keep the index and middle apart on fret 2. Ring takes B at fret 3.'
   ];
   part='rh';
-  cam='fret';
+  cam='multi';
 
   // Convert millimetres to the original instrument coordinate system only here.
   function hand(){
@@ -61,35 +61,35 @@ const lesson = (() => {
     draw();
   }
 
-  const label=(x,y,t,size=14,color='#293932',weight=500)=>
+  const label=(x,y,t,size=14,color='#202020',weight=500)=>
     '<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+color+'" font-size="'+size+'" font-weight="'+weight+'">'+t+'</text>';
-  const line=(x,y,x2,y2,w=1,c='#aab3ac')=>
+  const line=(x,y,x2,y2,w=1,c='#aaa')=>
     '<line x1="'+x+'" x2="'+x2+'" y1="'+y+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'"/>';
   function diagram(g){
     let svg='<svg viewBox="0 0 268 225" role="img" aria-label="'+g.name+' '+g.strings.map(x=>x.f<0?'skip':x.f).join(' ')+'">';
     for(let j=0;j<=4;j++){
-      svg+=line(28,48+36*j,238,48+36*j,j?1.4:5,j?'#aab3ac':'#293932');
-      if(j)svg+=label(10,34+36*j,j,11,'#6c7771');
+      svg+=line(28,48+36*j,238,48+36*j,j?1.4:5,j?'#aaa':'#202020');
+      if(j)svg+=label(10,34+36*j,j,11,'#666');
     }
     for(const {s,n,f,midi} of g.strings){
       const x=28+42*s;
-      svg+=label(x,15,strs[s],14,'#53625c',600)+line(x,48,x,192,2.25-.28*s,'#71817a');
+      svg+=label(x,15,strs[s],14,'#666',600)+line(x,48,x,192,2.25-.28*s,'#666');
       if(f<=0)svg+=label(x,38,f===0?'○':'×',18);
       else svg+='<circle cx="'+x+'" cy="'+(30+36*f)+'" r="14" fill="'+colors[n]+'"/>'+label(x,35+36*f,' IMRP'[n],14,'white',700);
-      svg+=label(x,214,midi===null?'–':Guitar.note(midi),14,'#145d4e',600);
+      svg+=label(x,214,midi===null?'–':Guitar.note(midi),14,'#202020',600);
     }
     $('diagram').innerHTML=svg+'</svg>';
   }
   function tab(g,active){
-    let svg='<svg viewBox="0 0 230 145" aria-hidden="true">'+label(18,21,g.name,19,'#145d4e',700);
-    if(active>=0)svg+='<rect x="'+(40+60*active)+'" y="4" width="40" height="137" rx="6" fill="#c8e8d8"/>';
+    let svg='<svg viewBox="0 0 230 145" aria-hidden="true">'+label(18,21,g.name,19,'#202020',700);
+    if(active>=0)svg+='<rect x="'+(40+60*active)+'" y="4" width="40" height="137" rx="6" fill="#dedede"/>';
     for(let j=0;j<3;j++)svg+=label(60+60*j,21,['1 ↓','3 ↓','& ↑'][j],15);
     for(const {s,f} of g.strings){
       const y=130-18*s;
       svg+=label(14,y+5,strs[s],13)+line(30,y,222,y,.85);
       if(f>=0)for(let j=0;j<3;j++){
         const x=60+60*j;
-        svg+='<rect x="'+(x-8)+'" y="'+(y-8)+'" width="16" height="16" fill="'+(j===active?'#c8e8d8':'#fbfcfa')+'"/>'+label(x,y+5,f,14,'#19352c',600);
+        svg+='<rect x="'+(x-8)+'" y="'+(y-8)+'" width="16" height="16" fill="'+(j===active?'#dedede':'#fff')+'"/>'+label(x,y+5,f,14,'#202020',600);
       }
     }
     return svg+'</svg>';
@@ -182,7 +182,7 @@ const lesson = (() => {
     // Direct file previews lack the HTTP origin needed by the full stem player.
     if(location.protocol==='file:'){
       const link=document.querySelector('header a');
-      link.href='https://vidanamario.github.io/suno-rehearsal/?v=52';
+      link.href='https://vidanamario.github.io/pm-rehearsal/?v=60';
       link.textContent='Live rehearsal room ↗';
     }
     try{draw=buildStage($('viewport'),lesson)}
@@ -223,7 +223,7 @@ const lesson = (() => {
     });
     window.addEventListener('resize',()=>draw());
     setLoop(-1);
-    camera('fret');
+    camera('multi');
     display();
   }
   return {hand,camera,curl,initStudy};

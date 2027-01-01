@@ -57,12 +57,12 @@ function play(){
  else{grain=Math.max(0,Math.floor(pos/speed/.05)-1);grains();timer=setInterval(grains,120)}
  redraw()
 }
-function jump(x){const resume=playing;halt();pos=clamp(x,0,song.duration);update();loopSec=section;if(resume)play();else redraw()}
+function jump(x){Practice.onSeek(x);const resume=playing;halt();pos=clamp(x,0,song.duration);update();loopSec=section;if(resume)play();else redraw()}
 function barTime(n){return n===0?0:song.ts[start[n]]??song.duration}
 function move(n){jump(barTime(clamp(n,0,song.bars.length-1)))}
 function choose(p,c){
  if(p)part=p==='vocals'?'rh':p;if(c==='band')part='rh';cam=c;
- if(!guitars.includes(part)&&['fret','pick'].includes(cam))cam='player';
+ if(!guitars.includes(part)&&['fret','pick','multi'].includes(cam))cam='player';
  for(const b of $('players').children)b.classList.toggle('on',b.dataset.v===(cam==='band'?'band':part));
  for(const b of $('angles').children){b.classList.toggle('on',cam===b.dataset.v);b.disabled=!guitars.includes(part)&&b.dataset.v!=='player'}
  chartBar=-1;mix();redraw();
@@ -100,19 +100,21 @@ function chart(){
  $('shape').textContent=k==='rh'?song.shapes[c].split('').join(' '):k==='drums'?song.bars[idx].kit[beat]:nameNote(k,ev[k][slot].v);
  $('next').textContent=next?'Next bar　'+next.ch.map(describe).join(' / '):'End';
  $('part').value=section;[...$('timeline').children].forEach((b,i)=>b.classList.toggle('on',i===section));
- $('fingerkey').hidden=cam!=='fret';$('caption').textContent=(cam==='band'?'Band':(part==='rh'&&cam==='player'?'Vocals + rhythm':names[part])+(cam==='fret'?' / Fretting':cam==='pick'?' / Picking':''))+'　·　'+describe(c)+'　/　'+(idx+1);
+ $('fingerkey').hidden=!['fret','multi'].includes(cam);$('caption').textContent=(cam==='band'?'Band':(part==='rh'&&cam==='player'?'Vocals + rhythm':names[part])+(cam==='fret'?' / Fretting':cam==='pick'?' / Picking':cam==='multi'?' / Multi-view':''))+'　·　'+describe(c)+'　/　'+(idx+1);
 }
 function redraw(){cancelAnimationFrame(raf);frame=-1;render()}
 function render(){
  if(playing){
   pos=now();
+  const range=Practice.range;
+  if(range&&pos>=range[1]){jump(range[0]);return}
   if(loop&&pos>=barTime(sections[loopSec+1]??song.bars.length)){jump(barTime(sections[loopSec]));return}
   if(pos>=song.duration)halt()
  }
  update();
  if(frame!==slot){chart();frame=slot}
  $('position').textContent=time(pos)+' / '+time(Math.round(song.duration));$('seek').value=pos;
- draw();
+ Practice.display();draw();
  if(playing)raf=requestAnimationFrame(render)
 }
 function volume(k){
@@ -134,7 +136,7 @@ function setup(){
  $('title').textContent=song.title;$('meta').textContent=[song.key,song.tempo+' BPM',song.bars.length+' bars',time(Math.round(song.duration))].join('　 /　 ');
  $('seek').max=song.duration;
  [...$('set').children].forEach((e,i)=>e.classList.toggle('chosen',track===i));
- $('loop').classList.remove('on');loop=false;loopSec=0;chartBar=-1;pos=0;frame=-1;setupHands();mix();redraw();
+ $('loop').classList.remove('on');loop=false;loopSec=0;chartBar=-1;pos=0;frame=-1;setupHands();Practice.reset();mix();redraw();
 }
 async function select(i){
  const token=++seq;halt();ready=false;$('play').disabled=true;track=i;song=songs[i];buffers={};setup();
@@ -151,6 +153,7 @@ async function select(i){
  }catch(e){$('status').textContent='Audio unavailable. Retry this song.';console.error(e)}
 }
 function init(){
+ Practice.bind();
  ctx=new AudioContext({sampleRate:24000});fade=Float32Array.from({length:101},(_,i)=>.5-.5*Math.cos(Math.PI*i/50));
  for(let k of ['mix',...keys]){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}
  songs.forEach((s,i)=>btn('set','<span>'+pad(i+1)+'</span><i>'+s.title+'</i>',()=>{select(i);$('sidebar').classList.remove('open')},'song'));
@@ -161,7 +164,7 @@ function init(){
   m.setAttribute('aria-label','Mute '+names[k]);s.setAttribute('aria-label','Solo '+names[k]);mixers[k]=[box,pick,m,s];
  }
  for(let k of ['band','rh','lead','bass','drums'])btn('players',k==='rh'?'Vocals + rhythm':names[k]||'Band',()=>choose(k==='band'?null:k,k==='band'?'band':cam==='band'?'player':cam)).dataset.v=k;
- for(let [k,label] of Object.entries({player:'Player',fret:'Fretting',pick:'Picking'}))btn('angles',label,()=>choose(null,k)).dataset.v=k;
+ for(let [k,label] of Object.entries({multi:'Multi-view',player:'Player',fret:'Fretting',pick:'Picking'}))btn('angles',label,()=>choose(null,k)).dataset.v=k;
  $('hide').hidden=innerWidth>940;$('hide').onclick=()=>$('sidebar').classList.remove('open');
  $('menu').onclick=()=>$('sidebar').classList.add('open');document.querySelector('main').addEventListener('click',e=>{if(e.target!==$('menu'))$('sidebar').classList.remove('open')});
  for(let k of ['full',...keys]){
@@ -174,14 +177,14 @@ function init(){
  $('play').onclick=()=>playing?pause():play();$('prev').onclick=()=>move(idx-1);$('forward').onclick=()=>move(idx+1);
  $('seek').oninput=e=>jump(+e.target.value);$('seek').onchange=e=>e.target.blur();$('part').onchange=e=>{move(sections[+e.target.value]);e.target.blur()};
  $('speed').onchange=e=>{pos=now();speed=+e.target.value;if(playing)play();e.target.blur()};
- $('loop').onclick=()=>{loop=!loop;loopSec=section;$('loop').classList.toggle('on',loop)};
+ $('loop').onclick=()=>{if(Practice.range)Practice.clear();loop=!loop;loopSec=section;$('loop').classList.toggle('on',loop)};
  $('chart').onclick=e=>{let cell=e.target.closest('[data-t]');if(cell)jump(song.ts[+cell.dataset.t])};
  $('help').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close();
  document.onkeydown=e=>{if($('guide').open||e.target.matches('input,select')||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('play').click()}
  if(e.key==='ArrowLeft')move(idx-1);if(e.key==='ArrowRight')move(idx+1)};
  window.onresize=()=>{$('hide').hidden=innerWidth>940;redraw()};
- select(0);choose(null,'band')
+ select(0);choose('rh','multi')
 }
 
 const fingerings={'4x2400':'301400','242222':'131111','x02200':'001200','x02420':'001320','x21202':'021304','x24232':'013121','x24422':'013411','x46654':'013421','244222':'134111','xx0231':'000231','x02010':'002010','x02020':'002030','xx0212':'000213','x32033':'032034','022033':'023034','x244xx':'013400','x355xx':'013400','x577xx':'013400','x022xx':'001200','466444':'134111','466544':'134211','x65343':'043121',
@@ -553,7 +556,9 @@ function hand(p,k,side){
   transform(16,origin,up,origin,unit(local(sub(mul(w,2),el))));
   o.matrixAutoUpdate=false;o.matrix.makeBasis(X,Y,Z).scale(V(factor,factor,factor)).setPosition(w);o.matrixWorldNeedsUpdate=true
  }
+ const chains=[];
  function chain(n,p1,p2,end){
+  if(cam==='multi'&&motion)chains[n]=[pivot.clone(),mcp(n),p1.clone(),p2.clone(),end.clone()];
   const i=3*n,root=bones[i][0],pts=[root,local(p1),local(p2),local(end)];
   for(let j=0;j<3;j++)transform(1+i+j,...bones[i+j],pts[j],pts[j+1])
  }
@@ -583,7 +588,7 @@ function hand(p,k,side){
   for(let j=0;j<count;j++) points.push(Object.assign(V().fromBufferAttribute(v,j).applyMatrix4(o.matrix),{bone:HAND.w[j].reduce((a,b)=>b[1]>a[1]?b:a)[0]}));
   return points
  }
- return {palm,solve,chain,mcp,done,surface}
+ return {palm,solve,chain,mcp,done,surface,chains}
 }
 function playHands(k,p,body,axe){
  const left=hand(axe,k,1),r=hand(axe,k,-1),arm=limb(body,k,1),armR=limb(body,k,-1),bass=k==='bass';
@@ -596,7 +601,7 @@ function playHands(k,p,body,axe){
  }
  return h=>{
   const x=gx(k,h.x)+.046, y=(lesson?-.447:-.427)-.008*h.depth,alpha=.54,along=V(0,Math.sin(alpha),Math.cos(alpha)),w=add([x,y,lesson?.244:.185],mul(along,-.998));
-  left.palm(w,right,along,elbow(w,arm));
+  const le=elbow(w,arm);left.palm(w,right,along,le);
   const tips=[];
   for(let n=1;n<=4;n++){
    const q=h.pts[n],bar=clamp((q.bar-q.y)/16),u=gx(k,q.x),v=gy(k,q.y),z=.034+(1-q.contact)*.124+q.lift*.012;
@@ -621,7 +626,7 @@ function playHands(k,p,body,axe){
   let px=gx(k,h.px)+.193,py=gy(k,h.y),a=(bass?1.075:.493)+h.roll,ax=V(Math.cos(a),-Math.sin(a),.051),rad=V(Math.sin(a),Math.cos(a),0);
   const center=V(px,py,lesson?h.clearance:0),offset=(l,r,z)=>add(center,mul(ax,l)).addScaledVector(rad,r).addScaledVector(out,z);
   const wr=offset(bass?-1.57:-1.457,bass?-.14:-.103,bass?.34:.396);
-  r.palm(wr,rad,ax,elbow(wr,armR));
+  const re=elbow(wr,armR);r.palm(wr,rad,ax,re);
   let stroke=h.p?.count%2?2:1;
   if(!bass){pick.position.set(px,lesson?py:py-.036,lesson?h.clearance:.013);pick.rotation.set(.68,-.18,-h.roll)}
   if(lesson?.measure)lesson.measure(left.surface(),HAND.f,tips,pick.position);
@@ -640,7 +645,12 @@ function playHands(k,p,body,axe){
   if(bass)r.chain(0,offset(-.879,.423,.268),offset(-.673,.533,.157),offset(-.41,.5,.053));
   else r.chain(0,offset(-.878,.395,.423),offset(-.469,.392,.276),offset(-.048,.151,.216));
   r.done();
-  return {fret:V(x,-.028,.13),pick:center,tips}
+  let joints;
+  if(cam==='multi'&&motion){
+   const shoulder=side=>axe.worldToLocal(body.localToWorld(V(side*(bass?2:1.86),5.861,.124)));
+   joints=[{arm:[shoulder(1),le,w],chains:left.chains},{arm:[shoulder(-1),re,wr],chains:r.chains}];
+  }
+  return {fret:V(x,-.028,.13),pick:center,pickTip:bass?center:pick.position,tips,joints}
  }
 }
 
@@ -720,12 +730,12 @@ function cab(x,z){
 cab(4.209,-6.33);cab(-13.984,-6.93);
 const floor=mesh(studio,new T.PlaneGeometry(230,230),new T.MeshBasicMaterial({color:0xebeae6}),0,-8.165,0);floor.rotation.x=-pi/2;
 scene.fog=new T.Fog(0xf4f3f0,66,129);
-}else scene.background=new T.Color(0xe8e8e1);
+}else scene.background=new T.Color(0xf3f3f2);
 
 
-let cut=false;let az=0,el=.12,dist=1,mode='',guide=true,offset=V(),goal=V(),active,focus=V(),zoomLen=1,W,H;
+let motion=false,cut=false;let az=0,el=.12,dist=1,mode='',guide=true,offset=V(),goal=V(),active,focus=V(),zoomLen=1,W,H;
 const stageBox=canvas3.parentElement,overlay=$('points'),hud=overlay.getContext('2d');
-function reset(){az=0;el=cam==='band'?.166:cam==='player'?.083:cam==='fret'?(lesson?.27:.128):.221;dist=1;offset.set(0,0,0);focus.set(0,0,0);$('view5').value='front'}
+function reset(){az=0;el=cam==='band'?.166:(cam==='player'||cam==='multi')?.083:cam==='fret'?(lesson?.27:.128):.221;dist=1;offset.set(0,0,0);focus.set(0,0,0);$('view5').value='front'}
 function project(pt){let u=pt.clone().project(camera);return [(1+u.x)*W/2,(1-u.y)*H/2,u.z]}
 function pin(point,t,col,size=10){
  let [x,y,z]=project(point);if(z>1||z< -1)return;
@@ -733,7 +743,8 @@ function pin(point,t,col,size=10){
  hud.font='bold '+Math.round(size*1.24)+'px Segoe UI';hud.fillStyle='white';hud.textAlign='center';hud.textBaseline='middle';hud.fillText(t,x,y+.5)
 }
 function render(){
- const a=cam==='band',f=cam==='fret',r=cam==='pick',close=f||r;
+ const a=cam==='band',f=cam==='fret',r=cam==='pick',multi=cam==='multi',close=f||r;
+ $('motion').hidden=!multi;
  const ratio=Math.min(devicePixelRatio||1,1.65);
  W=canvas3.clientWidth;H=canvas3.clientHeight;
  if(!W||!H)return;
@@ -754,12 +765,19 @@ function render(){
  if(!lesson&&f&&playing&&focus.lengthSq()>0&&focus.distanceTo(goal)<1.52)focus.lerp(goal,.326);else focus.copy(goal);
  let target=add(focus,offset);
  const view=a?[37,17.3]:f?(lesson?[2.53,1.53]:[3.65,2.06]):r?(lesson?[3.3,2.25]:[4.09,2.86]):part==='drums'?[13.8,16.6]:[13.12,12.62];
+ const main=multi?MultiView.panels(W,H)[0]:[0,0,W,H];
+ camera.aspect=main[2]/main[3];camera.updateProjectionMatrix();
  zoomLen=Math.max(view[0]/camera.aspect,view[1])/(2*Math.tan(camera.fov*pi/360))*dist;
  const dir=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
  if(close)dir.applyQuaternion(active.axe.getWorldQuaternion(new T.Quaternion()));else if(!a)dir.applyQuaternion(active.p.quaternion);
  camera.position.copy(target).addScaledVector(dir,zoomLen);camera.up.copy(up);
  if(close)camera.up.applyQuaternion(active.axe.getWorldQuaternion(new T.Quaternion()));
- camera.lookAt(target);renderer.render(scene,camera);
+ camera.lookAt(target);
+ if(multi){
+  MultiView.render(renderer,scene,camera,hud,active,state,W,H,guide,motion,lesson);
+  $('marks').hidden=false;$('cue').hidden=true;
+ }else{
+ renderer.render(scene,camera);
  hud.clearRect(0,0,W,H);$('marks').hidden=!f;$('cue').hidden=!close;
  if(f&&guide){
   const world=pt=>active.axe.localToWorld(pt.clone());
@@ -771,14 +789,14 @@ function render(){
    if(b.bar-b.y>2){
     let [xx,yy]=project(world(V(pt.x,gy(part,b.bar),pt.z)));
     hud.beginPath();hud.moveTo(x,y);hud.lineTo(xx,yy);hud.strokeStyle='#fff9';hud.lineWidth=7;hud.stroke();
-    hud.strokeStyle=['#ad3c3a','#5654a6','#23725c','#a65c14'][j];hud.lineWidth=4;hud.stroke()
+    hud.strokeStyle='#222';hud.lineWidth=4;hud.stroke()
    }if(z>1||z< -1)return;
-   hud.fillStyle=['#ad3c3a','#5654a6','#23725c','#a65c14'][j];
+   hud.fillStyle='#222';
    let u=x,v=y;while(prev.some(([i,k])=>Math.hypot(i-u,k-v)<21))v+=21;prev.push([u,v]);
    hud.strokeStyle='#fff';hud.lineWidth=1.35;hud.beginPath();hud.moveTo(x,y);hud.lineTo(u,v);hud.stroke();
    hud.beginPath();hud.arc(u,v,10,0,pi*2);hud.fill();hud.stroke();hud.fillStyle='#fff';hud.font='bold 12px Segoe UI';hud.textAlign='center';hud.textBaseline='middle';hud.fillText('IMRP'[j],u,v+.35)
   });
-  if(state.h.pts[5]?.contact>.6)pin(world(V(gx(part,state.h.pts[5].x),.23,0)),'T','#3a596d');
+  if(state.h.pts[5]?.contact>.6)pin(world(V(gx(part,state.h.pts[5].x),.23,0)),'T','#222');
   let last=-99;
   for(let n=1;n<=22;n++){
    let xx=gx(part,(fx(n)+fx(n-1))/2),p=world(V(xx,.385,0)),[x,y]=project(p);
@@ -786,13 +804,14 @@ function render(){
    pin(p,n,'#232323bd',9);last=x
   }
  }
+ }
  if(lesson){
   if(r){
    const tip=state.pick.clone();
    const [x,y]=project(active.axe.localToWorld(tip));
    hud.beginPath();hud.arc(x,y,7,0,2*pi);
    hud.strokeStyle='#fff';hud.lineWidth=2;hud.stroke();
-   hud.fillStyle=state.h.clearance<.01?'#145d4e':'#145d4e55';hud.fill()
+   hud.fillStyle=state.h.clearance<.01?'#202020':'#20202055';hud.fill()
   }
   return
  }
@@ -822,6 +841,11 @@ canvas3.onpointercancel=canvas3.onlostpointercapture=e=>fingers.delete(e.pointer
 canvas3.onpointerup=e=>{
  fingers.delete(e.pointerId);if(dragged||e.button!==0)return;
  let b=canvas3.getBoundingClientRect(),x=(e.clientX-b.left)/W,y=(e.clientY-b.top)/H;
+ if(cam==='multi'){
+  const target=MultiView.hit(W,H,x*W,y*H);
+  if(target){if(lesson)lesson.camera(target);else choose(part,target)}
+  return
+ }
  if(cam==='band'||cam==='player'){
   let ray=new T.Raycaster();ray.setFromCamera({x:x*2-1,y:1-2*y},camera);
   let hit=ray.intersectObjects(Object.values(band).filter(u=>u.p.visible).map(u=>u.p),true)[0];if(!hit)return;
@@ -836,6 +860,7 @@ canvas3.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-130,130)*.0
 $('view5').onchange=e=>{let v=e.target.value;reset();[az,el]=({front:[0,el],side:[1.235,.21],neck:[-1.21,.21],top:[.001,1.365],back:[pi,.292],player:[pi,1.037]})[v];e.target.value=v;render()};
 $('plus5').onclick=()=>zoom(.81);$('minus5').onclick=()=>zoom(1.23);$('home5').onclick=()=>{reset();render()};
 $('cut5').onclick=()=>{cut=!cut;$('cut5').classList.toggle('on',cut);render()};
+$('motion').onclick=()=>{motion=!motion;$('motion').classList.toggle('on',motion);$('motion').setAttribute('aria-pressed',motion);render()};
 $('marks').onclick=()=>{guide=!guide;$('marks').classList.toggle('on',guide);render()};
 $('left5').onclick=()=>turn(66,0);$('right5').onclick=()=>turn(-66,0);
 return render

@@ -12,6 +12,15 @@ with sync_playwright() as playwright:
     page.goto((base / "study.html").as_uri())
     assert page.locator("#webglNotice").is_hidden()
     assert page.locator("#symbol").inner_text() == "G"
+    assert page.evaluate("cam==='multi'")
+    page.click("#motion")
+    assert page.get_attribute("#motion", "aria-pressed") == "true"
+    page.evaluate("""()=>{
+      const v=$('viewport'),box=v.getBoundingClientRect();
+      const [x,y,w,h]=MultiView.panels(box.width,box.height)[1];
+      v.dispatchEvent(new PointerEvent('pointerup',{clientX:box.x+x+w/2,clientY:box.y+y+h/2}));
+    }""")
+    assert page.evaluate("cam==='fret'")
     page.add_script_tag(path=str(base / "tests/inspect.js"))
     data = page.evaluate("inspectStudy()")
     assert data["poses"] == 72 and len(data["contacts"]) == 11
@@ -48,6 +57,7 @@ with sync_playwright() as playwright:
     page.click("#solo")
     page.evaluate("""()=>{ $('scrub').value=6.42; $('scrub').dispatchEvent(new Event('input')) }""")
     assert page.inner_text("#symbol") == "Em"
+    page.click('[data-view="multi"]')
     page.set_viewport_size({"width": 390, "height": 844})
     page.wait_for_function("document.body.scrollWidth<=innerWidth")
     if len(sys.argv) > 1:
@@ -63,7 +73,24 @@ with sync_playwright() as playwright:
       window.fetch=async()=>new Response(bytes.slice(0));
     })()""")
     page.goto((base / "index.html").as_uri())
-    page.wait_for_function("ready", timeout=6000)
+    page.wait_for_function("ready", timeout=10000)
+    assert page.evaluate("cam==='multi' && $('voicings').children.length===4")
+    page.click("#motion")
+    page.click("#voicings button:nth-child(2)")
+    assert page.evaluate("pos>0 && $('voicings').firstChild.getAttribute('aria-current')==='true'")
+    page.click("#loopBar")
+    assert page.evaluate("Practice.range[0]===barTime(idx) && Practice.range[1]===barTime(idx+1)")
+    page.click("#loopBar")
+    box = page.locator("#energy").bounding_box()
+    page.mouse.move(box["x"]+box["width"]*.15, box["y"]+18)
+    page.mouse.down()
+    page.mouse.move(box["x"]+box["width"]*.23, box["y"]+18, steps=5)
+    page.mouse.up()
+    assert page.evaluate("Math.abs(Practice.range[1]-Practice.range[0]-.08*song.duration)<1")
+    page.click("#loop")
+    assert page.evaluate("!Practice.range && loop")
+    page.click("#loop")
+    page.evaluate("jump(0)")
     assert page.evaluate("songs.length===9 && !$('play').disabled && $('webglNotice').hidden")
     page.click("#play")
     page.wait_for_function("pos>.01")
@@ -74,7 +101,8 @@ with sync_playwright() as playwright:
         if(!ready || Object.keys(buffers).length!==7)throw Error('decode');
         choose('rh','fret'); jump(song.duration*.5);
       }
-      choose('lead','pick'); choose('bass','fret'); choose('drums','player');
+      choose('lead','multi');choose('lead','pick');choose('bass','multi');choose('bass','fret');
+      choose('drums','multi');if(cam!=='player')throw Error('drum fallback');
       choose(null,'band');toggle(muted,'bass');
     }""")
     assert page.evaluate("muted.has('bass') && cam==='band'")

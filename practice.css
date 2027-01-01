@@ -1,0 +1,28 @@
+#practice{display:flex;gap:10px;align-items:center;margin:8px 0}
+#rail{position:relative;flex:1;border:1px solid #e6e6e6;border-radius:6px;overflow:hidden;background:#fbfbfa;min-width:0}
+#energy{cursor:crosshair;touch-action:none;width:100%;height:44px}
+#selection,#needle{position:absolute;top:0;bottom:0;pointer-events:none}
+#selection{background:#19191918;border-inline:2px solid #222}
+#needle{width:2px;background:#000}
+#rangeControls{display:flex;flex-direction:column;align-items:flex-end;gap:2px;min-width:140px}
+#rangeControls button{font-size:12px;padding:3px 9px}
+#rangeHint{font-size:11px}
+#harmony{display:flex;gap:12px;align-items:center;margin:14px 0}
+#harmony>div:first-child{min-width:100px}
+#voicings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));flex:1;gap:6px}
+#voicings button{display:flex;align-items:center;justify-content:space-around;gap:4px;padding:5px;min-width:0}
+#voicings [aria-current]{border-color:#222;box-shadow:inset 0 0 0 1px #222;background:#f6f6f5}
+#voicings svg{width:78px;text-anchor:middle;font:11px "Segoe UI",sans-serif}
+#voicings b,#voicings small{display:block;text-align:left}
+#voicings b{font-size:17px}
+#voicings small{font:12px Consolas,monospace}
+@media(max-width:740px){
+ #harmony{display:block}
+ #harmony>div:first-child{margin-bottom:6px}
+ #voicings button{flex-direction:column;justify-content:start}
+ #voicings svg{width:100%}
+ #voicings b,#voicings small{text-align:center}
+ #voicings b{font-size:14px}
+ #rangeControls{min-width:85px}
+ #rangeHint{max-width:95px;font-size:10px;text-align:right}
+}
