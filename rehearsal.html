@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM Rehearsal</title>
+<link rel="stylesheet" href="ui/rehearsal.css">
+</head>
+<body class="tabview">
+<div id="home"><div>
+ <div id="hero"><div><h1>Play your part with the whole band</h1>
+ <ol id="steps"><li><span class="e" aria-hidden="true">👀</span>See what to play</li><li><span class="e" aria-hidden="true">🐢</span>Slow it down</li><li><span class="e" aria-hidden="true">🤘</span>Play it yourself</li></ol></div>
+ <img id="heroimg" src="ui/band.jpg" alt="Two guitarists, a bassist and a drummer playing together" width="980" height="620"></div>
+ <h2 id="q1">What do you play?</h2><div id="who" role="group" aria-labelledby="q1"></div>
+ <h2>Pick a song to start</h2><div id="songs"></div>
+</div></div>
+<div id="app" hidden>
+ <div id="top">
+  <button id="back" class="pill"><span class="m" aria-hidden="true">arrow_back</span><span>Songs</span></button>
+  <div id="songTitle"><b></b><button id="roleBtn" aria-haspopup="dialog"></button></div>
+  <nav><button id="mixBtn" class="pill"><span class="m" aria-hidden="true">groups</span><span>Band</span></button><button id="helpBtn" class="pill"><span class="m" aria-hidden="true">help</span><span>Help</span></button></nav>
+ </div>
+ <main id="main">
+  <div id="play-what" class="card"><div id="chords"></div><div id="tabbox"><div id="tab"></div><div id="how"><span></span><button id="gotit">Got it</button></div><p id="tip"></p></div></div>
+  <div id="see" class="card"><header><span class="cap" id="seecap">Watch how it is played</span><button id="viewBtn" class="pill"><span class="m" aria-hidden="true">cameraswitch</span>Change view</button></header><div id="stage"><canvas id="viewport" aria-label="3D view of the player. Drag to turn, scroll or pinch to zoom."></canvas><canvas id="points" aria-hidden="true"></canvas><div id="labels"></div><select id="detailPick" aria-label="Part of the instrument" hidden></select><p id="no3d" hidden>The 3D view needs WebGL. Tabs, chords and audio still work.</p></div></div>
+ </main>
+ <div id="dock" class="card">
+  <div id="strip">
+   <div id="head"><select id="partSel" aria-label="Section"></select><button id="swap"></button></div>
+   <div id="names"></div>
+   <div id="wave"><svg id="peaks" preserveAspectRatio="none" viewBox="0 0 180 100" aria-hidden="true"></svg><div id="range" hidden></div><div id="playhead"></div></div>
+  </div>
+  <div id="transport">
+   <div id="time"></div>
+   <div id="move"><button id="backBtn"><span class="m" aria-hidden="true">fast_rewind</span>Back</button><button id="playBtn"></button><button id="aheadBtn"><span class="m" aria-hidden="true">fast_forward</span>Ahead</button></div>
+   <div id="acts"></div>
+  </div>
+ </div>
+</div>
+<div id="veil" hidden></div>
+<div id="tipbox" role="status" hidden></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden></aside>
+<!-- Controls that app.js, practice.js and the 3D modules expect. They stay hidden and ui/rehearsal.js operates them. -->
+<div id="engine" hidden>
+<div id="sidebar"><div id="set"></div><button id="reset"></button><div id="mixers"></div><button id="hide"></button></div>
+<button id="menu"></button><button id="help"></button><h1 id="title"></h1><div id="meta"></div><span id="status"></span>
+<select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select>
+<div id="players"></div><div id="angles"></div><p id="webglNotice" hidden></p><div id="caption"></div><div id="cue"></div>
+<button id="fplay"></button><button id="fprev"></button><button id="fnext"></button><button id="fhome"></button><button id="expand5"></button>
+<div id="camera5"><select id="view5"><option value="front">Front</option><option value="full">Full body</option><option value="face">Face</option><option value="player">Over shoulder</option><option value="side">From nut</option><option value="neck">From bridge</option><option value="top">Above</option><option value="back">Behind</option><option value="custom" disabled>Custom</option></select>
+<button id="left5"></button><button id="right5"></button><button id="minus5"></button><button id="plus5"></button><button id="home5"></button><button id="motion"></button><button id="cut5"></button><button id="marks" class="on"></button></div>
+<div id="instrument"></div><div id="fingerkey"></div><div id="backing"></div>
+<button id="play" disabled></button><button id="prev"></button><button id="forward"></button><span id="position"></span><input type="range" id="seek"><select id="part"></select><button id="loop"></button>
+<canvas id="energy"></canvas><div id="selection"></div><div id="needle"></div><button id="loopBar"></button><small id="rangeHint"></small>
+<div id="timeline"></div><div id="harmony"></div><div id="voicings"></div><div id="stats"></div><div id="shape"></div><div id="next"></div><div id="chart"></div><p id="notes"></p>
+<dialog id="guide"><button id="close"></button></dialog>
+</div>
+<script src="three.min.js"></script><script src="songs.js?v=72"></script><script src="src/instruments/plans.js?v=72"></script>
+<script src="src/instruments/finish.js?v=72"></script>
+<script src="src/instruments/luthier.js?v=72"></script>
+<script src="src/instruments/hardware.js?v=72"></script>
+<script src="src/rendering/studio.js?v=72"></script>
+<script src="instruments.js?v=72"></script><script src="ui/views.js"></script><script src="practice.js?v=72"></script><script src="src/rigging/styles.js?v=72"></script>
+<script src="src/rigging/wrist.js?v=72"></script>
+<script src="src/rigging/wardrobe.js?v=72"></script>
+<script src="src/rigging/hair.js?v=72"></script>
+<script src="src/rigging/groom.js?v=72"></script>
+<script src="src/rigging/identity.js?v=72"></script>
+<script src="src/rigging/performer.js?v=72"></script>
+<script src="assets/characters/rh.js?v=72"></script>
+<script src="assets/characters/lead.js?v=72"></script>
+<script src="assets/characters/bass.js?v=72"></script>
+<script src="assets/characters/drums.js?v=72"></script>
+<script src="app.js?v=72"></script>
+<script src="ui/rehearsal.js"></script>
+</body>
+</html>
