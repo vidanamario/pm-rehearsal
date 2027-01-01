@@ -30,7 +30,7 @@ function inspectStudy() {
       return;
     }
     summary.poses++;
-    const inside=points.filter(v=>v.x>3.5 && v.x<5.2559 && Math.abs(v.y)<.255 &&
+    const inside=points.filter(v=>v.x>3 && v.x<Instruments.scale("rh")/100-1.24 && Math.abs(v.y)<.255 &&
       ((v.z<-.042 && v.z>-.16) || (v.y/.255)**2+((v.z+.16)/.09792)**2<1));
     summary.neck+=inside.length;
     if(!check)return;
@@ -51,7 +51,7 @@ function inspectStudy() {
       }
       const clearance=(z-(.0078-.00088*s))*100;
       if(n)summary.contacts.push({chord:g.name,finger:n,bone,clearance,
-        along:(5.2559-x)*100-Guitar.fretMm(f),deltaX:(x-tips[n-1].x)*100});
+        along:Instruments.scale("rh")-(1.24+x)*100-Guitar.fretMm(f,Instruments.scale("rh")),deltaX:(x-tips[n-1].x)*100});
       else if(f===0)summary.open.push(clearance);
     }
   };

@@ -22,19 +22,22 @@ with sync_playwright() as playwright:
     }""")
     assert page.evaluate("cam==='fret'")
     page.add_script_tag(path=str(base / "tests/inspect.js"))
-    data = page.evaluate("inspectStudy()")
-    assert data["poses"] == 72 and len(data["contacts"]) == 11
-    assert data["neck"] == 0 and data["stretch"] < .005
-    print("Minimum digit center spacing in mm", data["minSpacing"])
-    assert data["minSpacing"]>12
-    assert data["pip"] < 110 and data["dip"] < 80
-    assert data["picks"] == 63 and data["pickError"] < .001
-    for c in data["contacts"]:
-        assert c["bone"] == 3 * (1 + c["finger"]), c
-        assert abs(c["clearance"]) < .3 and abs(c["deltaX"]) < 3, c
-        assert -30 < c["along"] < -3, c
-    assert len(data["open"]) == 10 and min(data["open"]) > 2
-    print("Passed WebGL checks on", data["poses"], "poses and", data["picks"], "pick contacts.")
+    for model in ("casino","jaguar","strat"):
+        page.select_option("#instrument select", model)
+        print("Verifying",model)
+        data = page.evaluate("inspectStudy()")
+        assert data["poses"] == 72 and len(data["contacts"]) == 11
+        assert data["neck"] == 0 and data["stretch"] < .005
+        print("Minimum digit center spacing in mm", data["minSpacing"])
+        assert data["minSpacing"]>12
+        assert data["pip"] < 110 and data["dip"] < 80
+        assert data["picks"] == 63 and data["pickError"] < .001
+        for c in data["contacts"]:
+            assert c["bone"] == 3 * (1 + c["finger"]), c
+            assert abs(c["clearance"]) < .3 and abs(c["deltaX"]) < 3, c
+            assert -30 < c["along"] < -3, c
+        assert len(data["open"]) == 10 and min(data["open"]) > 2
+        print("Passed WebGL checks on", data["poses"], "poses and", data["picks"], "pick contacts.")
     page.click('[data-view="pick"]')
     page.click("#step")
     assert "String 5" in page.inner_text("#stroke")
@@ -76,6 +79,26 @@ with sync_playwright() as playwright:
     page.wait_for_function("ready", timeout=10000)
     assert page.evaluate("cam==='multi' && $('voicings').children.length===4")
     page.click("#motion")
+    page.evaluate("""()=>{
+      for(const [k,list] of [['rh',['casino','strat','jaguar']],['bass',['precision','jazz']]]){
+        choose(k,'multi');
+        const select=document.querySelector('#instrument select');
+        for(const model of list){
+          select.value=model;select.dispatchEvent(new Event('change'));
+          if(select.value!==model)throw Error('model');
+          const chips=[...document.querySelectorAll('#instrument button')];
+          if(chips.length!==7)throw Error('finishes');
+          for(const b of chips){
+            b.click();
+            if(b.getAttribute('aria-pressed')!=='true')throw Error('finish');
+          }
+        }
+      }
+      choose('lead','multi');
+      if(!document.querySelector('#instrument button[title="Lake blue"][aria-pressed="true"]'))throw Error('lead finish');
+      choose('rh','multi');
+      if(document.querySelector('#instrument select').value!=='jaguar')throw Error('rhythm selection');
+    }""")
     page.click("#voicings button:nth-child(2)")
     assert page.evaluate("pos>0 && $('voicings').firstChild.getAttribute('aria-current')==='true'")
     page.click("#loopBar")

@@ -1,0 +1,10 @@
+#instrument{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0}
+#instrument select{font:13px "Segoe UI",sans-serif;color:#222;padding:5px 8px;max-width:100%}
+#instrument div{display:flex;align-items:center;gap:6px}
+#instrument button{width:19px;height:19px;border-radius:50%;border:1px solid #0002;padding:0}
+#instrument button:hover{outline:1px solid #888;outline-offset:2px}
+#instrument button[aria-pressed="true"]{outline:1.5px solid #111;outline-offset:2px}
+#instrument[hidden]{display:none}
+.gearline{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.gearline .viewbar{margin:5px 0}
+@media(max-width:600px){#instrument{gap:9px}#instrument select{font-size:12px}#instrument div{gap:5px}#instrument button{width:17px;height:17px}}

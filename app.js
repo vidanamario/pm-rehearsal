@@ -376,11 +376,11 @@ const checks=tex((g,w)=>{g.fillStyle='#48423d';g.fillRect(0,0,w,w);for(let n=0;n
 checks.wrapS=checks.wrapT=T.RepeatWrapping;checks.repeat.set(7,3.5);
 const plaid=new T.MeshPhongMaterial({color:0xffffff,map:checks,side:T.DoubleSide,shininess:6});
 const lamp=(x,y,z,c,intensity)=>{let l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l)};
-scene.add(new T.HemisphereLight(0xfff9f0,0xd4d5e2,1.36));lamp(-5,9,6,0xfff2e0,1.7);lamp(6,5,-6,0xfffaf4,2.2);lamp(5,2,6,0xe3edff,.52);
+scene.add(new T.HemisphereLight(0xfff8ee,0xaaa5ae,1.10));lamp(-5,8,7,0xfff2e3,1.99);lamp(6,5,-6,0xfff4df,2.42);lamp(5,2,6,0xe3edff,.64);
 const shadeMap=tex(g=>{let gradient=g.createRadialGradient(128,128,10,128,128,128);gradient.addColorStop(0,'#2d201b99');gradient.addColorStop(.6,'#52484136');gradient.addColorStop(1,'#4440');g.fillStyle=gradient;g.fillRect(0,0,256,256)});
 function shadow(p,x,z,w,d,y=-8.155){let a=mesh(p,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false}),x,y,z);a.rotation.x=-pi/2;return a}
 let seed=921;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
-const skins={rh:0xd6a486,lead:0xb67c56,bass:0xb98565,drums:0xd59c79};
+const skins={rh:0xd5a185,lead:0xb67c56,bass:0xb98565,drums:0xd59c79};
 const clothes={lead:plaid,rh:0xe8e3d9,bass:0x25272a,drums:0x28272a};
 function head(p,k){
  const b=group(p,0,6.96,.26),a=group(b,0,-6.96,-.26),c=skins[k],m=mesh(a,raw(data.face.v,data.face.f),c),hair=k==='rh'?0x291e1b:0x211b19;
@@ -434,49 +434,11 @@ function head(p,k){
 }
 
 
-const scaleX=k=>k==='bass'?.0214:.01835,scaleY=k=>k==='bass'?.0195:.0162;
+const scaleX=k=>Instruments.scale(k)/35400,scaleY=k=>k==='bass'?.0195:.0162;
 const gx=(k,x)=>(x+54)*scaleX(k)-1.24,gy=(k,y)=>-y*scaleY(k);
 function instrument(parent,k){
- const a=group(parent,-.52,2,2.16),p=group(a),bass=k==='bass',N=bass?4:6,x=f=>gx(k,fx(f)),nut=x(0),w=bass?.284:.255,L=x(22);
- const profile=new T.Shape();profile.moveTo(-1.4,1.52);
- profile.bezierCurveTo(-2.63,1.55,-2.98,.73,-2.89,-.17);profile.bezierCurveTo(-2.82,-1.34,-2.2,-1.73,-1.42,-1.66);
- profile.bezierCurveTo(-.58,-1.58,-.3,-.71,.45,-1.039);profile.bezierCurveTo(1.3,-1.43,1.79,-.36,1.36,-.48);
- profile.bezierCurveTo(.37,-.69,.42,.67,1.4,.69);profile.bezierCurveTo(2.42,.74,1.99,1.33,1.15,1.23);profile.bezierCurveTo(.09,1.11,.02,.77,-.59,1.16);profile.bezierCurveTo(-.85,1.35,-1.07,1.51,-1.4,1.52);
- mesh(p,new T.ExtrudeGeometry(profile,{depth:.37,bevelSize:.06,bevelThickness:.063,bevelSegments:5}),mat(k==='rh'?0xeee5d4:k==='lead'?0x1e2226:0x86432b,33),0,0,-.52);
- let plate=group(p);plate.scale.set(.68,.645,.07);plate.position.set(-.27,-.06,-.105);
- mesh(plate,new T.ExtrudeGeometry(profile,{depth:.11,bevelEnabled:false}),k==='rh'?black:cream);
- const neck=group(p,(L+nut)/2,0,-.16);
-
- let back=rod(neck,wood,[-(nut-L)/2,0,0],[(nut-L)/2,0,0],w,w,36);back.scale.z*=.384;
- box(p,0x4e3023,(L+nut)/2,0,-.101,nut-L,w*2,.118);
- for(let f=0;f<=22;f++){
-  const u=x(f);
-  rod(p,f?steel:cream,[u,-w,-.039],[u,w,-.039],f?.012:.028);
-  if([3,5,7,9,12,15,17,19,21].includes(f)){
-   for(let yy of f===12?[-.112,.112]:[0])oval(p,cream,(u+x(f-1))/2,yy,-.041,.041,.041,.004);
-   oval(p,cream,(u+x(f-1))/2,w,-.104,.019,.006,.019)
-  }
- }
- let hs=group(p,nut,0,-.168);
- box(hs,wood,.613,.051,0,1.246,.604,.213);
- oval(hs,wood,1.25,.113,0,.364,.369,.11);
- for(let u of bass?[-.78,-.25]:[-.883,-.32,.14])box(p,black,u,0,-.075,.163,.713,.071);
- for(let i=0;i<N;i++){
-  let v=gy(k,sy(i,k)),tx=.163+i*(bass?.354:.219),r=(bass?.014:.0078)-.00088*i;
-  box(p,gray,-1.257,v,-.059,.22,.075,.127);
-  rod(p,steel,[-1.24,v,0],[nut,v,0],r);rod(p,steel,[nut,v,0],[nut+tx,.196,-.02],r);
-  rod(hs,gray,[tx,.196,.06],[tx,.196,.18],.055);rod(hs,steel,[tx,.329,0],[tx,.441,0],.029);
-  oval(hs,gray,tx,.479,0,.078,.089,.049);
-  for(let u of bass?[-.78,-.25]:[-.883,-.32,.14])oval(p,steel,u,v,-.039,.025,.025,.005)
- }
- for(let i=0;i<3;i++){let x=-1.39+i*.395,y=-.927+i*.143;rod(p,gray,[x,y,-.092],[x,y,.048],.119,.097,26);box(p,black,x,y+.035,.05,.014,.072,.008)}
- merge(p);
- let cover=p.children.filter(m=>m.material===mat(wood)||m.material===mat(0x4e3023));
- for(let m of cover)m.material=m.material.clone();
- a.userData.cutaway=on=>{for(let m of cover){
-   if(m.material.transparent!==on){m.material.transparent=on;m.material.depthWrite=!on;m.material.opacity=on?.105:1;m.material.needsUpdate=true}
- }};
- return a
+ return Instruments.mount(group(parent,-.52,2,2.16),k,
+  {T,group,mesh,oval,box,rod,arc,merge,mat,tex,steel,gray,wood,black,cream,gy,sy})
 }
 function wear(p,k){
  let c=clothes[k],tank=k==='drums',w=k==='bass'?1.08:k==='lead'?1.045:1;
@@ -507,7 +469,7 @@ function limb(p,k,side){
  const skin=skins[k],c=clothes[k],upper=group(p),fore=group(p);
  loft(upper,skin,[[0,.45,.443],[.258,.53,.555],[.55,.51,.539],[.818,.396,.419],[1,.348,.361]],.014);
  if(k!=='drums')loft(upper,c,[[-.176,.02,.02],[-.145,.435,.467],[-.068,.628,.628],[.17,.74,.726],[.37,.689,.708],[.538,.70,.685],[.546,.6,.6],[.546,.43,.4]],.041);
- oval(upper,skin,0,1,0,.356,.13,.361);oval(upper,k==="drums"?skin:c,0,0,0,.572,.19,.56);
+ oval(upper,skin,0,1,0,.351,.069,.354);oval(upper,k==="drums"?skin:c,0,0,0,.572,.19,.56);
  loft(fore,skin,[[0,.332,.354],[.13,.398,.407],[.245,.42,.424],[.389,.389,.383],[.72,.304,.272],[.91,.284,.237],[1.03,.282,.241],[1.067,.063,.05]],.009);
  if(side===1&&k==='rh'){rod(fore,black,[0,.785,0],[0,.876,0],.314);oval(fore,gray,0,.831,.281,.195,.07,.08)}
  if(k==='drums')for(let i=0;i<3;i++)rod(upper,0x33312f,[0,.26+i*.053,0],[0,.29+i*.053,0],.575,.574,25);
@@ -701,15 +663,20 @@ for(let [k,x,y,z,yaw] of [['rh',-.22,0,1.57,-.045],['lead',-10.36,0,-1.09,.204],
  if(lesson&&k!=='rh')continue;
  const d=k==='drums',p=group(stage,x,y,z);p.rotation.y=yaw;p.userData.part=k;
  let base=group(p),body=group(p);legs(base,k);wear(body,k);const skull=head(body,k),axe=d?null:instrument(body,k);
- let strap;if(!d){
-  strap=arc(body,0x302c29,[[1.41,6.386,.09],[1.23,6.31,-.687],[.16,4.81,-1.31],[-2.17,2,-.84],[-3.306,1.51,1.88]],.159);
+ if(!d){
+  arc(body,0x302c29,[[1.41,6.386,.09],[1.23,6.31,-.687],[.16,4.81,-1.31],[-2.17,2,-.84],[-3.306,1.51,1.88]],.159);
   arc(body,0x27262a,[[-3.237,1.427,1.94],[-2.827,2.81,1.619],[-.52,5.15,1.55],[.82,6.12,1.148],[1.41,6.386,.09]],.159)
  }
  let animate=d?drummer(body,k):playHands(k,p,body,axe);
  band[k]={p,body,axe,tick(){
   let phase=lesson?pos/.8:(slot+(pos-song.ts[slot])/Math.max(.03,song.ts[slot+1]-song.ts[slot]))/4,nod=Math.sin(phase*pi),sway=Math.sin(phase*(lesson?pi/2:.74)+x);
-  body.rotation.z=sway*.024;body.rotation.x=.077+(d?.122:.018)*(.54+.38*nod);
-  skull.rotation.set(.125+.06*nod,.175+sway*.096,.042*nod);
+  const breath=Math.sin(phase*pi/2-.42+x),pulse=Math.sin(phase*2*pi-.33);
+  const glance=d?0:.5+.5*Math.cos(phase*pi/2+.35);
+  body.rotation.z=sway*.022+.005*pulse;
+  body.rotation.x=.078+(d?.122:.029)*(.54+.38*nod)+.009*breath;
+  body.rotation.y=.022*breath;
+  body.position.y=.022*breath-.008*pulse;
+  skull.rotation.set(.113+.045*nod+.133*glance,.131+sway*.059+.216*glance,.031*nod-.042*glance);
   if(d){animate();return}
   axe.rotation.set(-.112,k==='bass'?-.192:-.128,(k==='bass'?.279:k==='rh'?.135:.196)+sway*.015,'YXZ');
   let h=lesson?lesson.hand():handState(k),targets=animate(h);return {h,...targets}
@@ -734,6 +701,7 @@ scene.fog=new T.Fog(0xf4f3f0,66,129);
 
 
 let motion=false,cut=false;let az=0,el=.12,dist=1,mode='',guide=true,offset=V(),goal=V(),active,focus=V(),zoomLen=1,W,H;
+const gear=Instruments.controls(()=>render());
 const stageBox=canvas3.parentElement,overlay=$('points'),hud=overlay.getContext('2d');
 function reset(){az=0;el=cam==='band'?.166:(cam==='player'||cam==='multi')?.083:cam==='fret'?(lesson?.27:.128):.221;dist=1;offset.set(0,0,0);focus.set(0,0,0);$('view5').value='front'}
 function project(pt){let u=pt.clone().project(camera);return [(1+u.x)*W/2,(1-u.y)*H/2,u.z]}
@@ -745,6 +713,7 @@ function pin(point,t,col,size=10){
 function render(){
  const a=cam==='band',f=cam==='fret',r=cam==='pick',multi=cam==='multi',close=f||r;
  $('motion').hidden=!multi;
+ gear(a?null:part);
  const ratio=Math.min(devicePixelRatio||1,1.65);
  W=canvas3.clientWidth;H=canvas3.clientHeight;
  if(!W||!H)return;
@@ -848,7 +817,7 @@ canvas3.onpointerup=e=>{
  }
  if(cam==='band'||cam==='player'){
   let ray=new T.Raycaster();ray.setFromCamera({x:x*2-1,y:1-2*y},camera);
-  let hit=ray.intersectObjects(Object.values(band).filter(u=>u.p.visible).map(u=>u.p),true)[0];if(!hit)return;
+  let hit=ray.intersectObjects(Object.values(band).filter(u=>u.p.visible).map(u=>u.p),true).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;return true});if(!hit)return;
   if(cam==='band'){let o=hit.object;while(o&&!o.userData.part)o=o.parent;if(o)choose(o.userData.part,'player')}
   else if(active.axe){
    const view=active.axe.worldToLocal(hit.point).x>1?'fret':'pick';
