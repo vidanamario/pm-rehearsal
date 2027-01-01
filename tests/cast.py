@@ -26,7 +26,7 @@ with sync_playwright() as pw:
         """
         route.fulfill(body=src,content_type='application/javascript')
     page.route('**/performer.js*',instrument)
-    page.goto((root/'index.html').as_uri())
+    page.goto((root/'advanced.html').as_uri())
     page.evaluate("choose(null,'band')")
     page.wait_for_timeout(400)
     page.evaluate("""()=>{

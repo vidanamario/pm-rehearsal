@@ -218,7 +218,17 @@ h1,h2,p{margin:0;font-size:inherit;font-weight:400}
 @font-face{font-family:Symbols;font-display:block;src:url(symbols.woff2) format("woff2")}
 .m{font:500 24px/1 Symbols;font-variation-settings:"FILL" 0;display:inline-block;flex:none;width:1em;height:1em;overflow:hidden;white-space:nowrap;font-feature-settings:"liga";-webkit-user-select:none;user-select:none}
 .e{font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-weight:400;font-style:normal}
-#home>div{padding-top:28px}
+#home>div{padding-top:18px}
+#home-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:20px}
+#home-bar strong{display:flex;align-items:center;gap:9px;font-weight:700;font-size:18px;letter-spacing:-.035em}
+#home-bar a{color:var(--tint);text-decoration:none;font-size:14px;font-weight:600}
+#home-bar svg{flex:none}
+@media(max-width:560px){
+ #home-bar{margin-bottom:12px}
+ #home-bar strong{font-size:16px;gap:6px}
+ #home-bar a{font-size:13px;padding:0 12px;gap:5px}
+}
+@media(max-width:360px){#home-bar a svg{display:none}#home-bar strong{font-size:15px}}
 #hero{display:grid;grid-template-columns:1fr 1.1fr;gap:36px;align-items:center}
 #hero img{display:block;width:100%;height:auto;aspect-ratio:1.9;object-position:50% 30%;object-fit:cover;border-radius:28px}
 #home h1{margin-bottom:20px}
@@ -227,7 +237,7 @@ h1,h2,p{margin:0;font-size:inherit;font-weight:400}
 #steps .e{font-size:26px;width:34px;text-align:center}
 #home h2{margin-top:32px}
 #who button{min-height:124px}
-#who .e{font-size:34px;line-height:1.15;margin-bottom:auto}
+#who .e{font-size:34px;line-height:1.15}
 #songs i .m{font-size:24px;font-variation-settings:"FILL" 1}
 .pill .m{font-size:22px}
 #songTitle .m{font-size:18px}

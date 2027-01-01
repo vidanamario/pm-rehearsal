@@ -1,6 +1,12 @@
 # PM Rehearsal · Rehearsal room V7.2
 
-[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=72)
+[Open PM Rehearsal](https://vidanamario.github.io/pm-rehearsal/) · [Advanced mode](https://vidanamario.github.io/pm-rehearsal/advanced.html)
+
+Choose your part and a song on the homepage. Use **Slow down**, **Repeat a part** or mute your part to play along. On a phone, tap **Watch the hands** to switch from the tab to the player. **Songs** takes you back to the homepage.
+
+## Advanced mode
+
+Choose **Advanced mode** on the homepage for the original V7.2 room. Use **Simple mode** to return. Switching modes loads a new page and starts a fresh session.
 
 Use the **Realistic**, **Anime** or **Arcade 3D** selector beside the camera angle to change the whole band. V7.2 keeps the four original V6 characters and remembers the style in your browser. Try **Rhythm**, **Player** and **Face** for the portrait. Open [Guitar Study](https://vidanamario.github.io/pm-rehearsal/study.html?v=72) and choose **Multi-view** at 25% to see how the pick and fretting wrist move during a change. See the [V7.2 release notes and comparison](docs/handoffs/20270101-v72-styles.md).
 

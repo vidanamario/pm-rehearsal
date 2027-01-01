@@ -1,10 +1,10 @@
 # Simplified rehearsal interface
 
-`rehearsal.html` is a second front end for the rehearsal room. It uses the same songs, audio player, mixer and 3D scene as `index.html` and leaves every existing file as it is.
+The simplified interface in `index.html` is the homepage. It shares the songs, audio player, mixer and 3D scene with the original V7.2 room in `advanced.html`. Old `rehearsal.html` links redirect to the homepage.
 
 ## Try it
 
-Serve the repository over HTTP, for example with `python -m http.server 8000`, and open `http://localhost:8000/rehearsal.html`.
+Serve the repository over HTTP, for example with `python -m http.server 8000`, and open `http://localhost:8000/`.
 
 ## What changes on screen
 
@@ -24,7 +24,7 @@ Serve the repository over HTTP, for example with `python -m http.server 8000`, a
 | `symbols.woff2`, `inter.woff2` | Icons and typeface, see `NOTICE.txt` |
 | `band.jpg` | Still of the 3D band for the start screen |
 
-`app.js` expects its original controls in the page, so `rehearsal.html` keeps them in a hidden `#engine` block. If a control is added to `index.html`, add it there too. `node --test` checks that none is missing.
+`app.js` expects its original controls in the page, so `rehearsal.html` keeps them in a hidden `#engine` block. If a control is added to `advanced.html`, add it there too. `node --test` checks that none is missing.
 
 Finger markers in the 3D view use 1 to 4 here, to match the chord diagrams. Audio downloads when a song is chosen.
 

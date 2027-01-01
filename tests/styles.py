@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     """)
     def snap(name):
         if dest:page.locator('#viewport').screenshot(path=dest/(name+'.png'))
-    page.goto((root/'index.html').as_uri())
+    page.goto((root/'advanced.html').as_uri())
     assert page.input_value('#characterStyle')=='realistic'
     page.select_option('#quality','2')
     page.click('#marks')

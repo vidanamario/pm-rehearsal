@@ -1,6 +1,6 @@
 # PM Rehearsal · 7.2
 
-[Open rehearsal](https://vidanamario.github.io/pm-rehearsal/?v=72) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Development log](docs/handoffs/20270101-v72-styles.md)
+[Simple mode](https://vidanamario.github.io/pm-rehearsal/) · [Advanced mode](https://vidanamario.github.io/pm-rehearsal/advanced.html) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Homepage and navigation](docs/handoffs/20270101-codex-rehearsal-home.md) · [V7.2 log](docs/handoffs/20270101-v72-styles.md)
 
 The nine existing arrangements remain listening-based estimates. The four-bar study is a separate deterministic exercise. No external service or new runtime dependency is required.
 

@@ -92,7 +92,13 @@ with sync_playwright() as playwright:
       for(const [p,n] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(p,n,true);
       window.fetch=async()=>new Response(bytes.slice(0));
     })()""")
-    page.goto((base / "index.html").as_uri())
+    # The old link should open the new homepage, with the full room one click away.
+    page.goto((base / "rehearsal.html").as_uri() + "?test=1#start", wait_until="commit")
+    page.wait_for_url("**/index.html?test=1#start")
+    assert page.locator("#who button").count() == 6
+    assert page.locator("#songs button").count() == 9
+    page.click('a[href="advanced.html"]')
+    page.wait_for_url("**/advanced.html")
     page.wait_for_function("ready", timeout=10000)
     assert page.evaluate("cam==='multi' && $('voicings').children.length===4")
     page.click("#motion")
@@ -147,8 +153,13 @@ with sync_playwright() as playwright:
       choose(null,'band');toggle(muted,'bass');
     }""")
     assert page.evaluate("muted.has('bass') && cam==='band'")
+    page.click('a[href="index.html"]')
+    page.wait_for_selector('#who button')
+    page.click('a[href="advanced.html"]')
     page.click('a[href="study.html"]')
     page.wait_for_function("document.querySelector('#symbol')?.textContent==='G'",timeout=10000)
+    # Local study copies point to the hosted room because the recordings need HTTP.
+    assert page.get_attribute("header a", "href") == "https://vidanamario.github.io/pm-rehearsal/advanced.html"
     # Fallback while 3D is unavailable.
     page.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
     page.reload()
