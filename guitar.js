@@ -149,7 +149,10 @@ const Guitar = (() => {
       const q=b.fingers[n];
       const change=Math.hypot(p.mm-q.mm,(p.s-q.s)*gap);
       const arc=ease(u/.32)*ease((1-u)/.32);
-      return {n,mm:mix(p.mm,q.mm,travel),s:mix(p.s,q.s,travel),
+      // Abduct the little finger during a crossing release. Leave held
+      // contacts and stationary targets untouched.
+      const spread=n===4?Math.min(.36,change*.018)*Math.sin(travel*Math.PI):0;
+      return {n,mm:mix(p.mm,q.mm,travel),s:mix(p.s,q.s,travel)+spread,
         lift:mix(p.lift,q.lift,travel)+arc*Math.min(13,change*.58)};
     });
     return {i,fingers,center:mix(a.center,b.center,travel),pick:pickAt(score,t),u};

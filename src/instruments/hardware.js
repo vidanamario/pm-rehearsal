@@ -56,8 +56,8 @@ function fitHardware({p,d,m,tools,pin,ring,rounded,screw,sheet,top,gz}){
   }else{
    for(const s of [-1,1])rod(p,chrome,[-196,s*12,-25],[-85,s*33,-9],2.5);
    rounded(p,chrome,-85,0,-13,16,74,4,7);rounded(p,nickel,-188,0,-26,15,33,4,5);
-   pin(p,black,-8,-168,-28,10,5);pin(p,chrome,-8,-168,-20,5,4);
-   rod(p,chrome,[-8,-168,-16],[0,-167,-2],1.9);oval(p,bone,0,-167,-1,4,4,7);
+   pin(p,black,-11,-81,-28,10,5);pin(p,chrome,-11,-81,-20,5,4);
+   rod(p,chrome,[-11,-81,-16],[-16,-83,-4],1.9);oval(p,bone,-16,-83,-3,4,4,7);
   }
  }else{
   rounded(p,chrome,-8,0,top,42,bass?78:75,3,3);
@@ -112,7 +112,7 @@ function fitHardware({p,d,m,tools,pin,ring,rounded,screw,sheet,top,gz}){
   if(casino)pin(p,nickel,x,y,h+15,6,.4);
   box(p,c===bone?black:bone,x,y+4,h+15.2,1.2,6,.48);
  }
- const [jx,jy]=strat?[-49,-90]:jag?[-77,-120]:casino?[-132,-74]:jazz?[36,-132]:[-17,-94];
+ const [jx,jy]=strat?[-49,-90]:jag?[-77,-120]:casino?[-145,-60]:jazz?[36,-132]:[-17,-94];
  const z=casino?-24:gz;
  if(strat){
   const jack=group(p,jx,jy,z);jack.rotation.z=.92;

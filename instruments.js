@@ -11,6 +11,7 @@ const Instruments=(()=>{
   }
  }catch{}
  const plan=k=>Plans[choices[k][0]];
+ const optional=d=>d.bass||d.id==='strat';
  function controls(redraw){
   const root=document.querySelector('#instrument');
   const model=document.createElement('select'),palette=document.createElement('div');
@@ -20,19 +21,25 @@ const Instruments=(()=>{
   inspect.setAttribute('aria-pressed','false');
   area.id='detail';area.setAttribute('aria-label','Inspect detail');
   area.append(...['Whole instrument','Body','Headstock','Bridge','Back'].map((s,i)=>new Option(s,i)));area.hidden=true;
-  root.append(model,palette,inspect,area);
+  const wood=document.createElement('select');
+  wood.id='wood';wood.setAttribute('aria-label','Fingerboard');
+  wood.append(new Option('Rosewood','rosewood'),new Option('Maple','maple'));
+  root.append(model,palette,inspect,area,wood);
+  wood.onchange=()=>{choices[current][2]=wood.value;update();redraw()};
   let current;
   function update(){
    const d=plan(current),name=choices[current][1];
    try{localStorage.setItem(key,JSON.stringify(choices))}catch{}
-   for(const b of palette.children)b.setAttribute('aria-pressed',b.title===name);
+   for(const b of palette.children)b.setAttribute('aria-pressed',b.dataset.finish===name);
+   wood.hidden=area.hidden||!optional(d);
+   wood.value=choices[current][2]==='maple'?'maple':'rosewood';
    model.title=d.name+' · '+d.scale+' mm · '+d.frets+' frets';
   }
   function swatches(){
    const d=plan(current);
    palette.replaceChildren(...Coatings.palette(d).map(name=>{
     const b=document.createElement('button');
-    b.title=name;b.setAttribute('aria-label',Coatings.names[name]||name);
+    b.title=Coatings.names[name]||name;b.dataset.finish=name;b.setAttribute('aria-label',b.title);
     b.style.background=name.endsWith('burst')?'radial-gradient(#edb453,#8b3016 51%,#281708 72%)':Coatings.colors[name];
     b.onclick=()=>{choices[current][1]=name;update();redraw()};
     return b;
@@ -44,7 +51,7 @@ const Instruments=(()=>{
    if(!Coatings.palette(plan(current)).includes(pair[1]))pair[1]=model.value==='casino'?'Natural':'Olympic white';
    swatches();redraw();
   };
-  function toggle(value){area.hidden=!value;inspect.textContent=value?'Done':'Inspect';inspect.setAttribute('aria-pressed',value)}
+  function toggle(value){area.hidden=!value;inspect.textContent=value?'Done':'Inspect';inspect.setAttribute('aria-pressed',value);wood.hidden=!value||!optional(plan(current))}
   inspect.onclick=()=>{toggle(area.hidden);area.value=0;redraw()};
   area.onchange=redraw;
   return k=>{
@@ -68,7 +75,8 @@ const Instruments=(()=>{
     if(live)live.p.visible=false;
     live=cache.get(id);live.p.visible=true;previous=null;
    }
-   if(previous!==finish){live.paint(finish);previous=finish}
+   const maple=optional(live.plan)&&choices[k][2]==='maple';
+   if(previous!==finish+maple){live.paint(finish,maple);previous=finish+maple}
    for(const m of live.cover){
     if(m.material.transparent===on)continue;
     m.material.transparent=on;m.material.depthWrite=!on;m.material.opacity=on?.105:1;m.material.needsUpdate=true;

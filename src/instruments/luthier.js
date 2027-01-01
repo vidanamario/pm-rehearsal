@@ -50,9 +50,10 @@ function buildInstrument(parent,d,tools){
   // Two thin shells and a bent rim. Split the long chords of the triangulated
   // plates before applying the arch so the F-hole edges follow the crown.
   for(const side of [-1,1]){
-   const f=[[-43,139],[-50,144,-60,133,-51,127],[-43,121,-38,130,-31,121],[-14,113,8,117,19,105],
-     [19,112],[36,114,53,96,67,99],[80,102,85,89,75,85],[67,82,61,90,65,95],
-     [49,89,32,104,20,101],[20,95],[12,105,-16,104,-34,121],[-46,133,-37,135,-43,139]];
+   const f=[[-26,140],[-16,154,-40,164,-47,148],[-58,123,-12,113,12,106],
+    [20,98],[40,97,86,97,87,81],[82,67,102,65,103,81],
+    [104,102,65,105,39,117],[30,124],[5,122,-31,123,-35,139],
+    [-36,145,-31,134,-26,140]];
    body.holes.push(path(f.map(v=>v.map((x,i)=>i%2?side*x:x))));
   }
   const arch=(x,y)=>Math.max(0,1-((x-8)/226)**2-(y/180)**2)**2*9;
@@ -60,20 +61,25 @@ function buildInstrument(parent,d,tools){
    const a=new T.ExtrudeGeometry(s,{depth:3.6,bevelEnabled:false,curveSegments:18}).attributes.position;
    const pos=[],uv=[],v=i=>new T.Vector3().fromBufferAttribute(a,i);
    function triangle(a,b,c,depth){
-    if(depth>0&&Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))>23){
-     const ab=a.clone().lerp(b,.5),bc=b.clone().lerp(c,.5),ca=c.clone().lerp(a,.5);
-     triangle(a,ab,ca,depth-1);triangle(ab,b,bc,depth-1);triangle(ca,bc,c,depth-1);triangle(ab,bc,ca,depth-1);return;
+    // Bisect the longest edge so adjacent plate triangles split their
+    // shared edges at exactly the same positions. Avoid cracks in the arch.
+    const ab=a.distanceToSquared(b),bc=b.distanceToSquared(c),ca=c.distanceToSquared(a);
+    if(depth>0&&Math.max(ab,bc,ca)>17*17){
+     if(bc>=ab&&bc>=ca)[a,b,c]=[b,c,a];
+     else if(ca>=ab&&ca>=bc)[a,b,c]=[c,a,b];
+     const mid=a.clone().lerp(b,.5);
+     triangle(a,mid,c,depth-1);triangle(mid,b,c,depth-1);return;
     }
     for(const pt of [a,b,c]){pos.push(pt.x,pt.y,z+pt.z+sign*arch(pt.x,pt.y));uv.push((pt.x+225)/700,(pt.y+230)/460)}
    }
-   for(let i=0;i<a.count;i+=3)triangle(v(i),v(i+1),v(i+2),4);
+   for(let i=0;i<a.count;i+=3)triangle(v(i),v(i+1),v(i+2),13);
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();mesh(p,g,lacquer);
   }
   shell(body,top-12.6,1);shell(path(d.body),back+9,-1);
   const rim=path(d.body),points=rim.getPoints(18);
   const inner=points.map(v=>[v.x*.968+1,v.y*.97]);rim.holes.push(path(inner));
   sheet(p,rim,lacquer,back+11,top-back-22,0);
-  for(const z of [top-10,back+11])arc(p,bone,points.map(v=>[v.x,v.y,z]),1.9,220);
+  for(const z of [top-9,back+9])arc(p,bone,points.map(v=>[v.x,v.y,z]),2.35,220);
   const cavity=m.physical(0x29180c,0,.95);
   sheet(p,inner,cavity,back+13,.7,0);
   box(p,neck,225,0,-32,41,54,33);
@@ -162,5 +168,9 @@ function buildInstrument(parent,d,tools){
  merge(p);
  const cover=p.children.filter(obj=>obj.material===neck||obj.material===board);
  for(const obj of p.children){obj.castShadow=true;obj.receiveShadow=true}
- return {p,cover,paint:m.paint,plan:d};
+ return {p,cover,plan:d,paint(name,maple){
+  m.paint(name);
+  board.color.set(maple?0xeebf80:casino?0x704026:0x483027);
+  inlay.color.set(maple?0x1f1d18:0xfbf7f1);
+ }};
 }

@@ -39,7 +39,7 @@ function Studio(T,renderer,scene){
    if(preset!==old){
     old=preset;renderer.shadowMap.enabled=!!preset;
     key.shadow.map?.dispose();key.shadow.map=null;
-    key.shadow.mapSize.setScalar(preset===2?2048:1024);
+    key.shadow.mapSize.setScalar(preset===2?1536:1024);
     scene.traverse(o=>{if(o.material)o.material.needsUpdate=true});
    }
    if(!preset)return;
@@ -50,4 +50,41 @@ function Studio(T,renderer,scene){
    renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   }
  };
+}
+
+function rehearsalRoom(studio,{T,box,mesh,tex,group,merge}){
+ const wall=group(studio);
+ const felt=tex((g,w,h)=>{
+  const shade=g.createLinearGradient(0,0,0,h);
+  shade.addColorStop(0,'#706a66');shade.addColorStop(.55,'#545253');shade.addColorStop(1,'#363639');
+  g.fillStyle=shade;g.fillRect(0,0,w,h);
+  for(let j=0;j<w;j+=3){g.fillStyle='#1210122e';g.fillRect(j,0,1,h)}
+  for(let j=0;j<h;j+=3){g.fillStyle='#e2dfd911';g.fillRect(0,j,w,1)}
+ },256,512);
+ const fabric=new T.MeshStandardMaterial({map:felt,roughness:1});
+ const oak=new T.MeshStandardMaterial({color:0xb28b65,roughness:.69});
+ const tan=new T.MeshStandardMaterial({color:0x957152,roughness:.72});
+ const plaster=new T.MeshStandardMaterial({color:0xddd9d0,roughness:1});
+ const luminous=new T.MeshBasicMaterial({color:0xffeac8,toneMapped:false});
+ box(wall,plaster,0,5,-21,88,27,.5);
+ box(wall,0x272629,0,-7.61,-20.4,88,1.1,.6);
+ for(const x of [-26,-16,-6,4,14,24]){
+  box(wall,0x343334,x,4.1,-20.39,8.94,17.6,.66);
+  box(wall,fabric,x,4.1,-19.91,8.7,17.42,.33);
+  box(wall,luminous,x+4.58,4.1,-20.47,.11,17.2,.16);
+  for(let n=0;n<5;n++)box(wall,n%2?oak:tan,x-4.16+n*.43,4.1,-19.55,.27,17.34,.56);
+ }
+ merge(wall);
+ const floorTex=tex((g,w,h)=>{
+  g.fillStyle='#b9aa9b';g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=64){
+   g.fillStyle=['#c6b6a5','#b9ab9c','#c5b4a3','#c0b3a4'][y/64%4];g.fillRect(0,y,w,63);
+   for(let j=0;j<63;j++){g.fillStyle='rgba(68,46,29,'+(.018+.016*Math.sin(47*y+79*j))+')';g.fillRect(0,y+j,w,1)}
+   g.fillStyle='#51453247';g.fillRect(0,y,w,1);g.fillRect(y*7%w,y,1,64);
+  }
+ },1024,1024);
+ floorTex.wrapS=floorTex.wrapT=T.RepeatWrapping;floorTex.repeat.set(7,7);
+ const floor=mesh(studio,new T.PlaneGeometry(230,230),new T.MeshStandardMaterial({
+  color:0xd8d8d8,map:floorTex,roughness:.71}),0,-8.165,0);
+ floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;
 }
