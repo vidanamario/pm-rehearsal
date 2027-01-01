@@ -1,81 +1,70 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PM Rehearsal · Play along V7.2</title>
-<style>
-*{box-sizing:border-box}body{font:14px/1.4 "Segoe UI",Arial,sans-serif;margin:0;color:#222;display:flex;--line:#e7e7e6;--gray:#696966}button,select{font:inherit;border:1px solid #ddd;border-radius:6px;padding:6px 10px;color:inherit;cursor:pointer;background:white;white-space:nowrap}button:hover,select:hover{background:#efefed}button.on,.black{background:#202020;color:white;border-color:#202020}.black:hover{background:#444}button:disabled{opacity:.45;cursor:wait}button:focus-visible,select:focus-visible{outline:2px solid #777}button svg{vertical-align:middle}b{font-weight:600}h1{font-size:30px;letter-spacing:-1px;line-height:1.18;margin:0 0 4px}small,.sub{color:var(--gray);font-size:12px}aside{background:#f8f8f7;position:sticky;top:0;width:231px;height:100vh;overflow:auto;flex-shrink:0;padding:14px 12px;border-right:1px solid var(--line)}.line,.between,.mix{display:flex;gap:7px;align-items:center}.between{justify-content:space-between;flex-wrap:wrap}.brand{font-size:15px;font-weight:650;padding-left:7px;gap:10px}.brand svg{border-radius:7px}.label{margin:19px 7px 6px;color:var(--gray);font-size:12px;font-weight:600}aside button{border:0;background:none;font-size:13px;text-align:left;padding:6px 7px}.song{display:flex;width:100%;align-items:center;gap:9px;letter-spacing:-.25px}.song span,.mono{font:12px Consolas,monospace;color:#757575}.song.chosen,.pick.chosen{background:#e8e8e6;font-weight:600}.song i{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-style:normal}.mix{gap:4px;margin:3px 0}.mix .pick{flex:1;display:flex;gap:8px;align-items:center}.toggle{border:1px solid #ddd;text-align:center;padding:4px;width:28px;font:bold 11px/16px Consolas,monospace;background:white}.mix.quiet .pick{color:#888;text-decoration:line-through}.eq{height:12px;width:15px;display:flex;align-items:center;justify-content:center;gap:2px}.eq i{background:currentColor;height:100%;width:2px;transform:scaleY(.25)}aside p{margin:9px 7px;font-size:12px;color:#666}.reset{color:#555;text-decoration:underline;text-underline-offset:3px;font-size:12px}
-main{min-width:0;flex:1;padding:14px clamp(14px,3vw,55px) 40px;max-width:1530px;margin:auto;margin-top:0}.crumb{color:#717171;font-size:13px}.crumb b{color:#303030}header{margin:18px 0 14px}.stage{position:relative;background:#f8f8f6;overflow:hidden;border:1px solid #dededc;border-radius:9px;margin-top:10px}canvas{width:100%;height:clamp(290px,43vh,620px);display:block;cursor:zoom-in;touch-action:manipulation}.corner{background:#ffffffea;border:1px solid #ddd;padding:4px 8px;border-radius:5px;position:absolute;left:10px;top:10px;pointer-events:none;font-size:12px}.tools{display:flex;gap:4px;flex-wrap:wrap}.tools button{padding:5px 9px;font-size:13px;border-color:transparent}.tools button:not(.on){background:transparent}.tools button:hover:not(.on){background:#eee}.tools{border:1px solid var(--line);border-radius:7px;padding:2px}.transport{margin:12px 0}#play{min-width:84px}#seek{min-width:60px;width:100%;accent-color:#222;cursor:pointer;margin:0}#position{font:13px Consolas,monospace;white-space:nowrap}#timeline{margin:7px 0 12px;display:flex;height:20px;gap:3px}#timeline button{border:none;background:#f0f0ef;font-size:11px;flex:1;overflow:hidden;min-width:0;padding:1px 3px;color:#555;text-overflow:ellipsis;border-radius:3px}#timeline button.on{color:white;background:#333}#timeline button:hover{box-shadow:0 0 0 1px #777}.spacer{flex:1}#stats{font-size:13px}#stats b{font-size:17px}#chart{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}.paper{border:1px solid #dededc;border-radius:7px;overflow:hidden}.paper h3{margin:0;padding:7px 10px;display:flex;align-items:center;gap:12px;font:13px "Segoe UI";background:#fafafa}.paper h3 b{font-size:16px}.paper:first-child h3{background:#eee}.grid{display:grid;padding:6px;font:13px/16px Consolas,monospace;text-align:center;cursor:pointer}.cell{background:linear-gradient(transparent 48%,#ddd 48%,#ddd 54%,transparent 54%)}.cell b{background:white;padding:0 1px}.count{font-size:11px;color:#777}.grid .now,.grid .now b{background:#242424;color:white}.grid .group{border-left:1px solid #ccc}#shape{font:14px Consolas,monospace;letter-spacing:1px}#next{font-size:12px}#part{max-width:155px}dialog{border:1px solid #ddd;padding:25px;width:min(480px,94vw);border-radius:12px;box-shadow:0 12px 60px #0002}dialog::backdrop{background:#0003}dialog p{line-height:1.6}#menu{display:none}.blank{background:#f6f6f5;color:#777;padding:12px;border-radius:6px}
-@media(max-width:1130px){main{padding:12px 17px}aside{width:210px}#chart{grid-template-columns:1fr}.paper:nth-child(2){display:none}.line.controls{flex-wrap:wrap}.controls #seek{order:9;flex-basis:100%}.tools button{padding:5px 7px}}
-@media(max-width:940px){aside{display:none;position:fixed;width:245px;z-index:8;box-shadow:0 0 0 110vw #0002}aside.open{display:block}#menu{display:block}canvas{height:clamp(245px,41vh,500px)}}
-@media(max-width:620px){main{padding:10px}h1{font-size:24px}.crumb span{display:none}header{margin:12px 0}.tools button{font-size:12px;padding:5px}.corner{font-size:11px;left:4px;top:4px}.controls{gap:5px}.controls button,.controls select{padding:6px 7px;font-size:12px}#play{min-width:64px}#position{font-size:11px}#timeline button{font-size:0}#timeline{height:9px}#part{max-width:116px}#stats{font-size:12px}.grid{font-size:12px}.stage{margin-top:7px}canvas{height:245px}}
-
-.toggle{width:41px;padding:5px 2px;font:600 12px/16px "Segoe UI",sans-serif}.mix .pick{gap:5px;padding:6px 3px;font-size:13px}.mix .pick .eq{width:12px}.label{margin-top:14px}
-.backline{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-#backing{display:flex;gap:5px;flex-wrap:wrap}
-#backing button{font-size:12px;padding:6px 10px}
-#status{font-size:13px;color:#222}
-header{margin:10px 0 12px}.transport{margin:10px 0}
-@media(max-width:1140px){aside{width:224px}.backline{gap:6px}#backing button{padding:5px 7px}}
-@media(max-width:650px){#backing{gap:4px}#backing button{padding:5px 6px}.backline{font-size:12px}header{margin:6px 0 8px}}
-#fingerkey:not([hidden]){display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;margin:9px 0 11px;color:#484847;font-size:12px}
-#fingerkey b{display:inline-grid;place-items:center;margin-right:4px;width:18px;height:18px;color:white;background:#b03c37;border-radius:50%;font-size:11px}
-#fingerkey span:nth-child(2) b{background:#5453a4}#fingerkey span:nth-child(3) b{background:#202020}#fingerkey span:nth-child(4) b{background:#202020}#fingerkey span:nth-child(5) b{background:#3a596d}
-@media(max-width:600px){#fingerkey:not([hidden]){gap:5px;font-size:11px}.corner{font-size:10px}#players button{padding-inline:5px}}
-
- [hidden]{display:none!important}
- #viewport{height:clamp(330px,49vh,680px);cursor:grab;touch-action:none}#viewport:active{cursor:grabbing}
- #points{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#cue{left:auto;right:9px;font:600 13px Consolas,monospace;white-space:pre}
- .viewbar,#camera5{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.viewbar{margin:7px 0 10px;font-size:12px}
- .viewbar button,.viewbar select{padding:5px 8px;font-size:12px}.viewbar button{min-width:28px}#webglNotice{margin:24px;text-align:center}
- .stage:fullscreen{background:#f4f3f1}.stage:fullscreen #viewport{height:100vh}
- .hint5{color:#666;margin-left:4px}
- @media(max-width:780px){.hint5{display:none}#viewport{height:clamp(296px,45vh,595px)}.viewbar button,.viewbar select{padding:5px 6px}}
- #expand5{position:absolute;right:8px;bottom:8px;background:#ffffffed;padding:4px 9px;font-size:12px}
- .stage:fullscreen #expand5{font-size:14px}.stage:fullscreen #float5{display:flex;align-items:center;position:absolute;left:10px;bottom:9px;gap:5px}#float5{display:none}.stage:fullscreen #float5 button{font-size:13px}
- #fingerkey span b{background:#222!important}
- #caption{z-index:1}
- #angles{flex-wrap:wrap}
- @media(max-width:800px){#angles{margin-top:4px}.crumb .line{flex-wrap:wrap}}
- </style><link rel="stylesheet" href="instruments.css?v=72"><link rel="stylesheet" href="practice.css?v=72">
-<aside id="sidebar"><div class="line brand"><svg width="27" height="27" viewBox="0 0 28 28"><rect width="28" height="28" fill="#222"/><path d="M6 11v6m4-10v14m4-17v20m4-16v12m4-9v6" stroke="white" stroke-width="2"/></svg>PM Rehearsal</div>
-<div class="label">Setlist</div><div id="set"></div>
-<div class="between label">Mixer <button class="reset" id="reset">Reset mix</button></div><div id="mixers"></div>
-<p>Mute removes a part. Solo plays it alone. Combine solos to build your mix.</p>
-<p>* Estimated guitar split. Some sound carries between parts.</p><button id="hide">Close sidebar</button></aside>
-<main>
-<div class="between crumb"><div class="line"><button id="menu">☰ Songs &amp; mix</button><span>Workspace　/　PM　/　</span><b>Rehearsal room · V7.2</b></div><div class="line"><a href="study.html" style="color:#222;font-weight:600">Guitar study</a><button id="help">How to play</button></div></div>
-<header class="between"><div><h1 id="title"></h1><div class="sub" id="meta"></div></div><div class="line"><span class="sub" id="status">Loading audio…</span><select id="speed" aria-label="Speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select></div></header>
-<div class="between"><div id="players" class="tools"></div><div id="angles" class="tools"></div></div>
-<div class="stage"><p id="webglNotice" role="status" hidden>The 3D view needs WebGL. You can still use the tabs, audio and mixer.</p><div id="caption" class="corner"></div>
- <canvas id="viewport" aria-label="3D practice room. Drag to rotate, scroll to zoom, Shift-drag to pan."></canvas><canvas id="points" aria-hidden="true"></canvas><div id="cue" class="corner" hidden></div><div id="float5"><button id="fplay">Play</button><button id="fprev" aria-label="Back one bar">‹</button><button id="fnext" aria-label="Ahead one bar">›</button><button id="fhome">Reset</button></div><button id="expand5">Expand</button></div>
- <div class="gearline"><div class="viewbar">
- <div id="camera5"><select id="view5" aria-label="Camera angle"><option value="front">Front</option><option value="full">Full body</option><option value="face">Face</option><option value="player">Over shoulder</option><option value="side">From nut</option><option value="neck">From bridge</option><option value="top">Above</option><option value="back">Behind</option><option value="custom" disabled>Custom</option></select>
- <button id="left5" aria-label="Rotate left">↶</button><button id="right5" aria-label="Rotate right">↷</button>
- <button id="minus5" aria-label="Zoom out">−</button><button id="plus5" aria-label="Zoom in">+</button><button id="home5">Reset view</button><button id="motion" aria-pressed="false" hidden>Joints</button><button id="cut5" hidden>See through neck</button><button class="on" id="marks" hidden>Markers</button><span class="hint5">Drag to rotate · Scroll to zoom · Shift-drag to pan</span></div></div><div id="instrument" hidden></div></div>
- 
-<div id="fingerkey" hidden><span><b>I</b>Index</span><span><b>M</b>Middle</span><span><b>R</b>Ring</span><span><b>P</b>Pinky</span><span><b>T</b>Thumb</span></div><div class="backline"><b>Play along</b><div id="backing" aria-label="Backing tracks"></div></div><div class="line controls transport"><button class="black" id="play" disabled>▶ Play</button><button id="prev" title="Previous bar" aria-label="Previous bar">‹</button><button id="forward" title="Next bar" aria-label="Next bar">›</button><span id="position"></span><input type="range" id="seek" min="0" step=".01" value="0" aria-label="Playhead"><select id="part" aria-label="Section"></select><button id="loop">↻ Loop</button></div>
-<div id="practice">
- <div id="rail"><canvas id="energy" aria-label="Song intensity. Click to seek or drag to loop."></canvas><div id="selection" hidden></div><div id="needle"></div></div>
- <div id="rangeControls"><button id="loopBar">Loop bar</button><small id="rangeHint"></small></div>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PM Rehearsal</title>
+<link rel="stylesheet" href="ui/rehearsal.css?v=home1">
+</head>
+<body class="tabview">
+<div id="home"><div>
+ <header id="home-bar">
+ <strong><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="currentColor"/><path d="M6 11v6m4-10v14m4-17v20m4-16v12m4-9v6" stroke="white" stroke-width="2"/></svg>PM Rehearsal</strong>
+ <a class="pill" href="advanced.html"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 6h4m4 0h8M2 14h8m4 0h4"/><circle cx="8" cy="6" r="2"/><circle cx="12" cy="14" r="2"/></svg>Advanced mode</a>
+</header>
+<div id="hero"><div><h1>Play your part with the whole band</h1>
+ <ol id="steps"><li><span class="e" aria-hidden="true">👀</span>See what to play</li><li><span class="e" aria-hidden="true">🐢</span>Slow it down</li><li><span class="e" aria-hidden="true">🤘</span>Play it yourself</li></ol></div>
+ <img id="heroimg" src="ui/band.jpg" alt="Two guitarists, a bassist and a drummer playing together" width="980" height="620"></div>
+ <h2 id="q1">What do you play?</h2><div id="who" role="group" aria-labelledby="q1"></div>
+ <h2>Pick a song to start</h2><div id="songs"></div>
+</div></div>
+<div id="app" hidden>
+ <div id="top">
+  <button id="back" class="pill"><span class="m" aria-hidden="true">arrow_back</span><span>Songs</span></button>
+  <div id="songTitle"><b></b><button id="roleBtn" aria-haspopup="dialog"></button></div>
+  <nav><button id="mixBtn" class="pill"><span class="m" aria-hidden="true">groups</span><span>Band</span></button><button id="helpBtn" class="pill"><span class="m" aria-hidden="true">help</span><span>Help</span></button></nav>
+ </div>
+ <main id="main">
+  <div id="play-what" class="card"><div id="chords"></div><div id="tabbox"><div id="tab"></div><div id="how"><span></span><button id="gotit">Got it</button></div><p id="tip"></p></div></div>
+  <div id="see" class="card"><header><span class="cap" id="seecap">Watch how it is played</span><button id="viewBtn" class="pill"><span class="m" aria-hidden="true">cameraswitch</span>Change view</button></header><div id="stage"><canvas id="viewport" aria-label="3D view of the player. Drag to turn, scroll or pinch to zoom."></canvas><canvas id="points" aria-hidden="true"></canvas><div id="labels"></div><select id="detailPick" aria-label="Part of the instrument" hidden></select><p id="no3d" hidden>The 3D view needs WebGL. Tabs, chords and audio still work.</p></div></div>
+ </main>
+ <div id="dock" class="card">
+  <div id="strip">
+   <div id="head"><select id="partSel" aria-label="Section"></select><button id="swap"></button></div>
+   <div id="names"></div>
+   <div id="wave"><svg id="peaks" preserveAspectRatio="none" viewBox="0 0 180 100" aria-hidden="true"></svg><div id="range" hidden></div><div id="playhead"></div></div>
+  </div>
+  <div id="transport">
+   <div id="time"></div>
+   <div id="move"><button id="backBtn"><span class="m" aria-hidden="true">fast_rewind</span>Back</button><button id="playBtn"></button><button id="aheadBtn"><span class="m" aria-hidden="true">fast_forward</span>Ahead</button></div>
+   <div id="acts"></div>
+  </div>
+ </div>
 </div>
-<div id="timeline"></div>
-<div id="harmony"><div><b>Chord changes</b><br><small>Suggested grips</small></div><div id="voicings"></div></div>
-<div class="between"><div id="stats"></div><div id="shape"></div><div id="next" class="sub"></div></div>
-<div id="chart"></div>
-<p id="notes" class="sub"></p>
-</main>
-<dialog id="guide"><div class="between"><b>Rehearsal room · V7.2</b><button id="close">Close</button></div>
-<p>Multi-view shows one synchronized performance from three angles. Select any panel to enlarge it. Choose Joints to see the arm and hand rig. These guides show the simulated pose. Song fingerings remain estimates. Guitar study opens the measured four-chord exercise.</p>
-<p>Drag the 3D view to rotate it. Scroll or pinch to zoom. Hold Shift and drag to pan. The close-ups follow the hands. Choose Above or Over shoulder to see the far side of the neck. Use See through neck to inspect fingers from behind the strings. Reset view returns to the front. 3D requires WebGL.</p><p>Press <b>Play</b> or Space. Select a musician, then choose <b>Fretting</b> or <b>Picking</b> for a close-up. Vocals and rhythm share one performer and have separate mixer controls. In Front view the band faces you, so the nut is on your right. The thick string is on top in Front view and on the bottom in tab.</p>
-<p>Fingertip markers use I for index, M for middle, R for ring, P for pinky and T for thumb. Chord shapes read low to high. An x skips a string and 0 lets it ring open.</p>
-<p>Switch between <b>Realistic</b>, <b>Anime</b> and <b>Arcade 3D</b> to change the cast’s appearance and gestures. The timing and fingering stay the same.</p>
-<p>Choose <b>Face</b> or <b>Full body</b> in the camera menu. Select <b>Inspect</b> to orbit the instrument by itself, then choose a detail or finish. On supported models you can change the fingerboard. Choose <b>Done</b> to return. Use Performance if playback gets choppy.</p>
-<p>Click a tab column to jump there. Left and right move a bar. <b>Loop</b> repeats the current section. Slow playback keeps the original key. Choose a guitarist or bassist to change the instrument and finish. These visual options preserve the recorded sound. The intensity strip combines the six parts. Drag across it to repeat a passage, or use Loop bar. Clear range releases it. Choose a chord diagram to jump to the start of that grip.</p>
-<p>Choose <b>No lead</b> or <b>No bass</b> under the band to play that part yourself. <b>Full band</b> resets the mix. Your mix stays selected between songs.</p><p>The full mix plays the recording. Mute or solo switches to parts separated from that mix. The two guitars share frequencies, so their split is approximate. Extras include remaining accompaniment and ambience. Camera changes leave the mix alone.</p>
-<p>The animation demonstrates suggested fingerings from the estimated tabs. The original players may have used different positions or techniques. The two guitar parts are estimates. Listen to the full mix for the original performance.</p></dialog>
+<div id="veil" hidden></div>
+<div id="tipbox" role="status" hidden></div>
+<aside id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden></aside>
+<!-- Controls that app.js, practice.js and the 3D modules expect. They stay hidden and ui/rehearsal.js operates them. -->
+<div id="engine" hidden>
+<div id="sidebar"><div id="set"></div><button id="reset"></button><div id="mixers"></div><button id="hide"></button></div>
+<button id="menu"></button><button id="help"></button><h1 id="title"></h1><div id="meta"></div><span id="status"></span>
+<select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option></select>
+<div id="players"></div><div id="angles"></div><p id="webglNotice" hidden></p><div id="caption"></div><div id="cue"></div>
+<button id="fplay"></button><button id="fprev"></button><button id="fnext"></button><button id="fhome"></button><button id="expand5"></button>
+<div id="camera5"><select id="view5"><option value="front">Front</option><option value="full">Full body</option><option value="face">Face</option><option value="player">Over shoulder</option><option value="side">From nut</option><option value="neck">From bridge</option><option value="top">Above</option><option value="back">Behind</option><option value="custom" disabled>Custom</option></select>
+<button id="left5"></button><button id="right5"></button><button id="minus5"></button><button id="plus5"></button><button id="home5"></button><button id="motion"></button><button id="cut5"></button><button id="marks" class="on"></button></div>
+<div id="instrument"></div><div id="fingerkey"></div><div id="backing"></div>
+<button id="play" disabled></button><button id="prev"></button><button id="forward"></button><span id="position"></span><input type="range" id="seek"><select id="part"></select><button id="loop"></button>
+<canvas id="energy"></canvas><div id="selection"></div><div id="needle"></div><button id="loopBar"></button><small id="rangeHint"></small>
+<div id="timeline"></div><div id="harmony"></div><div id="voicings"></div><div id="stats"></div><div id="shape"></div><div id="next"></div><div id="chart"></div><p id="notes"></p>
+<dialog id="guide"><button id="close"></button></dialog>
+</div>
 <script src="three.min.js"></script><script src="songs.js?v=72"></script><script src="src/instruments/plans.js?v=72"></script>
 <script src="src/instruments/finish.js?v=72"></script>
 <script src="src/instruments/luthier.js?v=72"></script>
 <script src="src/instruments/hardware.js?v=72"></script>
 <script src="src/rendering/studio.js?v=72"></script>
-<script src="instruments.js?v=72"></script><script src="multiview.js?v=72"></script><script src="practice.js?v=72"></script><script src="src/rigging/styles.js?v=72"></script>
+<script src="instruments.js?v=72"></script><script src="ui/views.js"></script><script src="practice.js?v=72"></script><script src="src/rigging/styles.js?v=72"></script>
 <script src="src/rigging/wrist.js?v=72"></script>
 <script src="src/rigging/wardrobe.js?v=72"></script>
 <script src="src/rigging/hair.js?v=72"></script>
@@ -86,4 +75,7 @@ header{margin:10px 0 12px}.transport{margin:10px 0}
 <script src="assets/characters/lead.js?v=72"></script>
 <script src="assets/characters/bass.js?v=72"></script>
 <script src="assets/characters/drums.js?v=72"></script>
-<script src="app.js?v=72"></script><script>init()</script></html>
+<script src="app.js?v=72"></script>
+<script src="ui/rehearsal.js"></script>
+</body>
+</html>

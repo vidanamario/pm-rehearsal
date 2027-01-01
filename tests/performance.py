@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.add_init_script("""const original=window.fetch;
     window.fetch=(url,...args)=>String(url).includes('.mp3')?new Promise(()=>{}):original(url,...args);""")
     page.route('**/*.mp3*',lambda r:r.abort())
-    page.goto((base/'index.html').as_uri())
+    page.goto((base/'advanced.html').as_uri())
     page.wait_for_timeout(900)
     print(page.evaluate("""()=>{const gl=$('viewport').getContext('webgl2');
        return gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)}"""))

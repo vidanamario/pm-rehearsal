@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     """)
     def snap(name):
         page.locator('#viewport').screenshot(path=out/(name+'.png'))
-    page.goto((base/'index.html').as_uri())
+    page.goto((base/'advanced.html').as_uri())
     page.wait_for_timeout(600)
     page.set_default_timeout(10000)
     page.select_option('#quality','2')
