@@ -1,8 +1,8 @@
-# Suno Studio · Rehearsal room V5
+# Suno Studio · Rehearsal room V5.2
 
-[Open the rehearsal room](https://vidanamario.github.io/suno-rehearsal/)
+[Open the rehearsal room](https://vidanamario.github.io/suno-rehearsal/?v=52)
 
-Select a track, then choose a player and a camera. Drag to orbit, scroll or pinch to zoom, and Shift-drag to pan. In Fretting, choose Over shoulder and See through neck to look at finger placement from the player's side. Markers show the suggested fingers. On devices without WebGL the illustrated view opens automatically.
+Select a track, then choose a player and a camera. Drag to orbit, scroll or pinch to zoom, and Shift-drag to pan. In Fretting, choose Over shoulder and See through neck to look at finger placement from the player's side. Markers show the suggested fingers. The 3D view requires WebGL. Audio, mixing and tabs remain available without it.
 
 Use No lead, No bass or the individual mixer controls to play a part yourself. Space controls playback. The left and right arrow keys move by one bar. Select a section and turn on Loop to rehearse it. Click a tab column to seek.
 
