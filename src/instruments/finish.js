@@ -71,8 +71,8 @@ const Coatings=(()=>{
    lacquer.map=wood?finish(name):null;
    lacquer.metalness=['Lake blue','Candy Apple Red','Burgundy Mist'].includes(name)?.42:.035;
    lacquer.needsUpdate=true;
-   plate.color.set(d.id==='precision'&&name==='Sunburst'?0x171518:0xfff9ec);
-   plate.map=d.id==='jaguar'||d.bass&&['Olympic white','Natural'].includes(name)?tort:
+   plate.color.set((d.id==='precision'&&name==='Sunburst')||(d.id==='strat'&&name==='Olympic white')?0x171518:0xfff9ec);
+   plate.map=d.id==='jaguar'&&name!=='Lake blue'||d.bass&&['Olympic white','Natural'].includes(name)?tort:
     ['Burgundy Mist','Seafoam','Candy Apple Red'].includes(name)?pearl:null;
    plate.needsUpdate=true;
   }
