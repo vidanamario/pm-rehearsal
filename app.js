@@ -377,7 +377,7 @@ function tex(fn,w=256,h=w){let c=document.createElement('canvas');c.width=w;c.he
 const checks=tex((g,w)=>{g.fillStyle='#48423d';g.fillRect(0,0,w,w);for(let n=0;n<256;n+=32){for(let j=0;j<2;j++){g.fillStyle='#d5c9aa75';g.fillRect(n+4,0,4,w);g.fillStyle='#08080852';g.fillRect(n+13,0,11,w);g.transform(0,1,1,0,0,0)}}});
 checks.wrapS=checks.wrapT=T.RepeatWrapping;checks.repeat.set(7,3.5);
 const plaid=new T.MeshPhongMaterial({color:0xffffff,map:checks,side:T.DoubleSide,shininess:6});
-const lighting=Studio(T,renderer,scene);
+const lighting=Studio(T,renderer,scene),styles=characterStyles(T,scene,()=>render());
 const shadeMap=tex(g=>{let gradient=g.createRadialGradient(128,128,10,128,128,128);gradient.addColorStop(0,'#2d201b99');gradient.addColorStop(.6,'#52484136');gradient.addColorStop(1,'#4440');g.fillStyle=gradient;g.fillRect(0,0,256,256)});
 function shadow(p,x,z,w,d,y=-8.155){let a=mesh(p,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false}),x,y,z);a.rotation.x=-pi/2;return a}
 let seed=921;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -426,7 +426,10 @@ function hand(p,k,side){
  skinDetail(T,o.material,k);
  o.name=k+(side===1?' left hand':' right hand');
  const wrist=wristJoin(T,k,side,rig,p,o);
- const pivot=V(),X=V(),Y=V(),Z=V(),factor=handScale;
+ const pivot=V(),base=V(),bias=V(),X=V(),Y=V(),Z=V(),factor=handScale;
+ // Spread flexion between the wrist crease and the metacarpals. Fade to
+ // the original solve before the first finger joint, preserving pad travel.
+ const palmWeight=Float32Array.from({length:count},(_,j)=>T.MathUtils.smoothstep(basePos[j*3+1],-.087,.857));
  function transform(i,r,t,a,b){
   let d=sub(t,r),l=d.length(),e=sub(b,a),sz=e.length()/l;
   const q=new T.Quaternion().setFromUnitVectors(d.normalize(),e.normalize());
@@ -436,14 +439,15 @@ function hand(p,k,side){
  }
  function local(a){let v=sub(a,pivot);return V(v.dot(X),v.dot(Y),v.dot(Z)).divideScalar(factor)}
  function world(a){return pivot.clone().addScaledVector(X,a.x*factor).addScaledVector(Y,a.y*factor).addScaledVector(Z,a.z*factor)}
- function palm(w,x,y,el){
+ function palm(w,x,y,el,reference=w){
   pivot.copy(w);Y.copy(y).normalize();Z.crossVectors(x,Y).normalize().multiplyScalar(side);X.crossVectors(Y,Z).multiplyScalar(side);
   transform(16,origin,up,origin,unit(local(sub(mul(w,2),el))));
+  bias.copy(local(reference));base.copy(w);pivot.copy(reference);
   o.matrixAutoUpdate=false;o.matrix.makeBasis(X,Y,Z).scale(V(factor,factor,factor)).setPosition(w);o.matrixWorldNeedsUpdate=true
  }
  const chains=[];
  function chain(n,p1,p2,end){
-  if(cam==='multi'&&motion)chains[n]=[pivot.clone(),mcp(n),p1.clone(),p2.clone(),end.clone()];
+  if(cam==='multi'&&motion)chains[n]=[base.clone(),mcp(n),p1.clone(),p2.clone(),end.clone()];
   const i=3*n,root=bones[i][0],pts=[root,local(p1),local(p2),local(end)];
   for(let j=0;j<3;j++)transform(1+i+j,...bones[i+j],pts[j],pts[j+1])
  }
@@ -464,11 +468,12 @@ function hand(p,k,side){
     const t=weight[l],m=mm[boneId[l]].elements;
     u+=t*(m[0]*x+m[4]*y+m[8]*z+m[12]);b+=t*(m[1]*x+m[5]*y+m[9]*z+m[13]);c+=t*(m[2]*x+m[6]*y+m[10]*z+m[14])
    }
-   a[i]=u;a[i+1]=b;a[i+2]=c
+   const t=palmWeight[j];
+   a[i]=u+t*bias.x;a[i+1]=b+t*bias.y;a[i+2]=c+t*bias.z
   }
   wrist.close(v);
   for(let j=0;j<atlas.extra.length;j++)v.copyAt(count+j,v,atlas.extra[j]);
-  v.needsUpdate=true;geo.computeVertexNormals();
+  v.needsUpdate=true;handNormals(geo);
   const normals=geo.attributes.normal;
   wrist.smooth(normals);
   for(let j=0;j<atlas.extra.length;j++){
@@ -495,12 +500,14 @@ function playHands(k,p,body,axe){
  }
  return h=>{
   const x=gx(k,h.x)+.046, y=(lesson?-.447:-.427)-.008*h.depth,flex=Math.sin(pi*h.travel)**2,
-   alpha=.398+.047*flex,along=V(.012*flex,Math.sin(alpha),Math.cos(alpha)),
+   alpha=.398+.047*flex,gripAxis=V(.012*flex,Math.sin(alpha),Math.cos(alpha)),
+   pitch=k==='rh'?.201+.063*flex:alpha,along=V((k==='rh'?.075:0)+.012*flex,Math.sin(pitch),Math.cos(pitch)).normalize(),
    w=add([x,y,lesson?.244:.185],mul(V(0,Math.sin(.54),Math.cos(.54)),-.998));
   // Rotate about the base of the fingers so a change of wrist angle does
   // not pull the fingertips off a held string.
   w.addScaledVector(sub(V(0,Math.sin(.54),Math.cos(.54)),along),1.01);
-  const le=elbow(w,arm);left.palm(w,right,along,le);
+  const anchor=w.clone().addScaledVector(sub(along,gripAxis),1.01);
+  const le=elbow(w,arm);left.palm(w,right,gripAxis,le,anchor);
   const tips=[];
   for(let n=1;n<=4;n++){
    const q=h.pts[n],bar=clamp((q.bar-q.y)/16),u=gx(k,q.x),stop=surfacePoint(k,u,q.y),v=stop.y,z=stop.z+.019+(1-q.contact)*.124+q.lift*.012;
@@ -526,14 +533,18 @@ function playHands(k,p,body,axe){
   let q=h.pts[5],t=q?.contact||0,thumb=V(lerp(x+.12,q?gx(k,q.x):x,t),lerp(.128,.234,t),lerp(lesson?-.345:-.278,.023,t));
   left.chain(0,V(x+.348,-.31,-.509),V(x+.22,-.097+t*.353,lesson?-.379:-.359),thumb);
   left.done();
-  const px=gx(k,h.px)+.193,plane=surfacePoint(k,px,h.y),py=plane.y,a=bass?1.075+h.roll:.526+.64*h.roll+.037*h.sweep,
-   ax=V(Math.cos(a),-Math.sin(a),bass?.051:-.028+.021*h.sweep),rad=V(Math.sin(a),Math.cos(a),0);
-  const flow=h.release,attack=h.sweep;
+  const px=gx(k,h.px)+.193,plane=surfacePoint(k,px,h.y),py=plane.y;
+  const rhythm=k==='rh',flow=h.release,attack=h.sweep;
+  const load=h.load??flow;
+  const roll=rhythm?.58*(h.support??h.roll)+.42*h.roll:h.roll;
+  const a=bass?1.075+h.roll:rhythm?.53+.45*roll+.026*attack:.526+.64*h.roll+.037*h.sweep,
+   ax=V(Math.cos(a),-Math.sin(a),bass?.051:rhythm?.058+.029*attack:-.028+.021*h.sweep),rad=V(Math.sin(a),Math.cos(a),0);
   const center=V(px,py,plane.z+(lesson?h.clearance:bass?0:flow*.095)),offset=(l,r,z)=>add(center,mul(ax,l)).addScaledVector(rad,r).addScaledVector(out,z);
-  const wr=offset(bass?-1.57:-1.457,bass?-.14:-.097-.028*attack,bass?.34:.482+.032*flow);
+  const wr=offset(bass?-1.57:-1.457,bass?-.14:-.097-.028*attack,
+   bass?.34:rhythm?.489+.061*load-.08*flow:.482+.032*flow);
   const re=elbow(wr,armR);r.palm(wr,rad,ax,re);
   let stroke=h.p?.count%2?2:1;
-  if(!bass){pick.position.copy(center);pick.rotation.set(.68+.052*attack,-.18-.074*flow,-h.roll*.69)}
+  if(!bass){pick.position.copy(center);pick.rotation.set(.68+.052*attack,-.18-.074*flow,-roll*.69)}
   if(lesson?.measure)lesson.measure(left.surface(),HAND.f,tips,pick.position);
   for(let n=1;n<=4;n++){
    let m=r.mcp(n),tip;
@@ -547,7 +558,7 @@ function playHands(k,p,body,axe){
    }else if(!bass){
     // The unoccupied fingers close progressively toward the little
     // finger. Preserve the three rest lengths even on the return stroke.
-    const drag=.084*attack+.071*flow;
+    const drag=.079*attack+.062*load+.027*(n-2)*roll;
     const joint=(from,j,angle)=>{
      const [a,b]=bones[n*3+j],len=a.distanceTo(b)*handScale;
      const side=-.056*(n-1);
@@ -631,6 +642,7 @@ for(let [k,x,y,z,yaw] of [['rh',-.22,0,1.57,-.045],['lead',-10.36,0,-1.09,.204],
  const rig=body.userData.rig=performer(T,body,k,textureReady,{group,mesh,oval,box,rod,arc,loft,merge,tex});
  const strap=d?null:guitarStrap(T,body,axe,rig,k,tex);
  let animate=d?drummer(body,k):playHands(k,p,body,axe);
+ styles.attach(body,k);
  band[k]={p,body,axe,tick(){
   const h=d?null:lesson?lesson.hand():handState(k);
   const phase=lesson?pos/.8:(slot+(pos-song.ts[slot])/Math.max(.03,(song.ts[slot+1]??song.duration)-song.ts[slot]))/4;
@@ -643,6 +655,7 @@ for(let [k,x,y,z,yaw] of [['rh',-.22,0,1.57,-.045],['lead',-10.36,0,-1.09,.204],
   const breath=Math.sin(periodic*3-.42+offset),pulse=Math.sin(phase*2*pi-.33);
   // Anticipate the chord change with the eyes, then settle into the beat.
   // Use playback time, so a seek and a slow loop visit the same pose.
+  const style=styles.mode.value,gesture=[1,1.38,1.61][style];
   const rhythm=k==='rh',turn=rhythm?Math.sin(pi*h.travel)**2:0;
   const look=rhythm?(lesson?Math.exp(-Math.pow(Math.sin((phase+.47)*pi/4)*3.05,2)):
    Math.exp(-Math.abs(grips[slot]?.next?.t-pos||10)*3.6)):0;
@@ -653,10 +666,21 @@ for(let [k,x,y,z,yaw] of [['rh',-.22,0,1.57,-.045],['lead',-10.36,0,-1.09,.204],
   body.rotation.y=.034*breath+.014*sway-.024*look+follow*.48;
   body.position.y=.028*breath-.012*accent;
   body.position.x=sway*.078+follow*1.05;
+  body.rotation.z*=gesture;
+  body.rotation.y*=gesture;
+  body.position.y+=.037*(gesture-1)*pulse;
+  body.position.x*=gesture;
+  const downbeat=Math.sin(phase*pi-.29+offset),leadIn=Math.sin(2*pi*phase+.38+offset);
+  if(rhythm){
+   body.rotation.y+=.016*downbeat+.011*look;
+   body.position.y+=.013*downbeat+.01*breath;
+   body.position.z=.036*breath+.018*leadIn;
+  }
   const blink=Math.exp(-Math.pow(Math.sin(periodic*(isolated?.5:1.5)+offset+.75)*17,2));
   rig.pose(.074+.049*nod+.138*glance+follow,.04+sway*.126+.248*glance+turn*.037,
    .044*nod-.037*glance+follow,glance,blink,.32+.36*accent+.235*look+.18*breath,
-   portrait||dist<.74||(cam==='player'&&!fullHeight));
+   portrait||dist<.74||(cam==='player'&&!fullHeight),style,gesture,
+   .38*Math.cos(phase*pi-.46)+.22*Math.cos(3*periodic+.91)+.16*leadIn);
   if(d){animate();return}
   axe.rotation.set(-.112,k==='bass'?-.192:-.128,(k==='bass'?.279:k==='rh'?.135:.196)+sway*.015+follow*.31,'YXZ');
   strap();
@@ -698,7 +722,7 @@ function render(){
  $('motion').hidden=!multi;
  const detail=gear(a?null:part);
  if(detail!==inspecting){inspecting=detail;mode=''}
- const isolate=detail>=0;
+ const isolate=detail>=0;styles.background(isolate,lesson);
  if(preview)preview.visible=false;
  stage.visible=!isolate;
  if(!lesson)$('caption').hidden=isolate;
@@ -745,7 +769,7 @@ function render(){
  let target=add(focus,offset);
  if(fullHeight)target=active.p.localToWorld(V(1,.95,0)).add(offset);
  if(portrait)target=active.body.localToWorld(V(0,active.body.userData.rig.eye.y-.19,1.05)).add(offset);
- const view=portrait?[3.5,3.94]:fullHeight?[15.2,20.2]:a?[40,21.8]:f?(lesson?[2.53,1.53]:[3.65,2.06]):r?(lesson?[3.3,2.25]:[4.09,2.86]):part==='drums'?[13.8,18.2]:[13.12,12.62];
+ const view=portrait?[3.5,styles.mode.value?4.42:3.94]:fullHeight?[15.2,20.2]:a?[40,21.8]:f?(lesson?[2.53,1.53]:[3.65,2.06]):r?(lesson?[3.3,2.25]:[4.09,2.86]):part==='drums'?[13.8,18.2]:[13.12,12.62];
  const main=multi?MultiView.panels(W,H)[0]:[0,0,W,H];
  camera.aspect=main[2]/main[3];camera.updateProjectionMatrix();
  zoomLen=Math.max(view[0]/camera.aspect,view[1])/(2*Math.tan(camera.fov*pi/360))*dist;

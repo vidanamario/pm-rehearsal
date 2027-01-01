@@ -96,17 +96,18 @@ function groom(T,k,head,rand){
    }
   }
  }
+ const realistic=dense?partedHair(T,head,sections):null,beard=indices.length;
  // The moustache grows in two fans. Individual roots follow the upper lip
  // and wrap around the mouth instead of sitting on a single flat plane.
  const width=StudioCast[k].width;
  for(const s of [-1,1]){
   for(let i=0;i<(dense?208:108);i++){
-   const f=rand(),a=.002+.239*f,d=rand()*.038,end=.017+f*.315+rand()*.039;
-   const z=x=>1.647-1.62*x*x+d;
-   const y=7.643-.076*f+.051*rand();
+   const f=rand(),a=.002+.239*f,d=rand()*.032,end=.012+f*.286+rand()*.044;
+   const z=x=>1.644-1.73*x*x+d;
+   const y=7.637-.073*f+.055*rand();
    const p=[[a,y,z(a)-.073],[a+.013,y-.035,z(a+.013)-.014],[(end+a)*.5,y-.077,z((end+a)*.5)],
-    [end,7.559-.092*f+.055*rand()-.014*Math.sin(5*f),z(end)+.007]].map(([x,y,z])=>V(s*x*width,y,z));
-   lock(p,.004+.01*rand(),.007,i%6===0?0x614033:0x2b1b14,5,3,V(1,0,0),0);
+    [end,7.56-.11*f+.05*rand()-.021*Math.sin(3.7*f),z(end)+.007]].map(([x,y,z])=>V(s*x*width,y,z));
+   lock(p,.003+.008*rand(),.006,i%5===0?0x694538:0x31201b,5,3,V(1,0,0),0);
   }
  }
  const geo=new T.BufferGeometry();
@@ -133,8 +134,10 @@ function groom(T,k,head,rand){
  };
  const hair=new T.Mesh(geo,mat);hair.castShadow=hair.receiveShadow=true;
  hair.name=k+' groom';head.add(hair);
- return (amount,near)=>{
+ return (amount,near,style)=>{
+  if(realistic)realistic(amount,near,style);
   hair.morphTargetInfluences[0]=amount;
-  geo.setDrawRange(0,indices.length+(near?detail.length:0));
+  if(realistic&&style===0)geo.setDrawRange(beard,indices.length-beard);
+  else geo.setDrawRange(0,indices.length+(near&&style===0?detail.length:0));
  };
 }

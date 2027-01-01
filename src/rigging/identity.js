@@ -8,13 +8,34 @@ function identity(T,k,bones,at,face,kit){
  const head=bones[1],move=groom(T,k,head,rand);
  const finish=(color,roughness=.34,metalness=.18)=>new T.MeshStandardMaterial({color,roughness,metalness,side:T.DoubleSide});
  const black=finish(0x161416,.26),steel=finish(0xb9b9ba,.23,.84),brass=finish(0xd09a57,.33,.72);
- const scale=StudioCast[k].width;
+ const scale=StudioCast[k].width,look={value:0};
  if(k!=='drums'){
   const specs=group(head);specs.name=k+' eyewear';specs.scale.x=scale;
   const lead=k==='lead',bass=k==='bass';
   const rim=bass?finish(0x301f17,.27):black;
   const glass=finish(bass?0x30251e:0x12151c,.15,.29);
-  glass.transparent=true;glass.opacity=bass?.56:.92;
+  glass.transparent=true;glass.opacity=bass?.56:.923;
+  // Reflected horizon and softbox strip across the curved lenses.
+  glass.onBeforeCompile=s=>{
+   s.uniforms.lensStyle=look;
+   s.fragmentShader='uniform float lensStyle;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+    vec3 refl=reflect(-normalize(vViewPosition),normal);
+    float sky=smoothstep(.005,.48,refl.y);
+    float strip=exp(-pow(abs(refl.x+.18-.39*refl.y)*13.,2.))*smoothstep(.02,.19,refl.y);
+    outgoingLight+=vec3(.024,.037,.056)*sky+vec3(.043,.057,.066)*strip;
+    if(lensStyle>.5){
+     float streak=abs(refl.x-.42*refl.y+.04);
+     if(lensStyle<1.5){
+      outgoingLight=mix(vec3(.014,.012,.029),vec3(.042,.043,.095),step(.08,refl.y));
+      outgoingLight+=vec3(.19,.17,.23)*(1.-smoothstep(.021,.032,streak))*smoothstep(-.2,.3,refl.y);
+     }else{
+      outgoingLight=mix(vec3(.014,.006,.021),vec3(.046,.098,.14),sky)
+       +vec3(.14,.109,.089)*exp(-pow(streak*15.,2.));
+     }
+    }
+    #include <opaque_fragment>
+   `);
+  };
   const rx=lead?.255:.27,ry=lead?.126:bass?.176:.185,z=1.654,cy=8.18;
   const power=lead?.83:.67,curve=t=>Math.sign(t)*Math.abs(t)**power;
   for(const s of [-1,1]){
@@ -91,5 +112,8 @@ function identity(T,k,bones,at,face,kit){
   rod(watch,steel,[.191,0,.33],[.228,0,.33],.027);
   merge(watch);
  }
- return (rx,ry,rz,effort,near)=>move(3*rz-1.36*ry+.22*effort,near);
+ return (rx,ry,rz,effort,near,style,lag)=>{
+  look.value=style;
+  move((2.6*rz-.73*ry+.13*effort+lag)*(style?1.65:1),near,style);
+ };
 }

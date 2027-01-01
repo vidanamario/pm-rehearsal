@@ -43,7 +43,7 @@ function performer(T,body,k,refresh,kit){
   if(srgb)texture.colorSpace=T.SRGBColorSpace;
   texture.anisotropy=4;return texture;
  }
- let face;
+ let face,coarse,full;
  for(const spec of meshes){
   const {kind}=spec,cutout=kind==='hair'||kind==='brow';
   const geometry=new T.BufferGeometry(),pos=decode(spec.position,2800),uv=decode(spec.uv,16000);
@@ -114,7 +114,11 @@ function performer(T,body,k,refresh,kit){
   const object=new T.SkinnedMesh(geometry,material);
   object.name=k+' '+kind;object.bind(skeleton,mat());object.frustumCulled=false;
   object.castShadow=kind!=='eyes';object.receiveShadow=true;body.add(object);
-  if(kind==='skin')face=object;
+  if(kind==='skin'){
+   face=object;
+   full=geometry.index;
+   if(spec.coarse)coarse=new T.BufferAttribute(new Uint16Array(bytes(spec.coarse)),1);
+  }
   if(kind==='eyes'){
    // Small corneal catchlights sit on the eye surface and follow the gaze.
    for(const s of [-1,1]){
@@ -139,20 +143,33 @@ function performer(T,body,k,refresh,kit){
    stretch*x*z,stretch*y*z,1+stretch*z*z,0,0,0,0,1);
   return translate(A).multiply(mat().makeRotationFromQuaternion(q)).multiply(scale).multiply(translate(a.clone().negate()));
  }
+ // Use the proportions of the fitted upper arm and forearm. The
+ // direction of the elbow plane is independent of frame history.
+ const upper=at('l-shoulder').distanceTo(at('l-elbow'))*1.087;
+ const lower=at('l-hand').distanceTo(at('l-elbow'))*1.078;
  function arm(s,wrist,bent){
   const i=s===1?3:5,root=shoulder(s);
   const goal=wrist.clone().sub(root),len=goal.length();goal.normalize();
   const pole=bent?V(s*.49,-1,-.63):s<0?V(-.84,-1,.405):V(.49,-1,-.32);
   pole.addScaledVector(goal,-pole.dot(goal)).normalize();
-  const elbow=root.clone().addScaledVector(goal,len*.51)
-   .addScaledVector(pole,Math.sqrt(Math.max(.065,2.94**2-len**2*.25)));
+  const reach=k==='rh'?Math.max(1,len/(upper+lower-.028)):1;
+  const proximal=upper*reach,distal=lower*reach;
+  const along=k==='rh'?(len*len+proximal**2-distal**2)/(2*len):len*.51;
+  const bend=k==='rh'?proximal**2-along**2:2.94**2-len**2*.25;
+  const elbow=root.clone().addScaledVector(goal,along)
+   .addScaledVector(pole,Math.sqrt(Math.max(.065,bend)));
   const elbow0=at('l-elbow',s);
   write(i,align(root,elbow0,root,elbow));write(i+1,align(elbow0,at('l-hand',s),elbow,wrist));
   return elbow;
  }
- function pose(rx,ry,rz,glance,blink,effort,near){
-  const head=rotate(neck,rx,ry,rz);
-  details(rx,ry,rz,effort,near);
+ function pose(rx,ry,rz,glance,blink,effort,near,style,gesture,lag){
+  const head=rotate(neck,rx,ry*(.58+.42*gesture),rz*gesture);
+  if(style){
+   const scale=style===1?V(1.112,1.075,1.1):V(1.088,1.047,1.055);
+   head.multiply(translate(neck)).multiply(mat().makeScale(...scale.toArray())).multiply(translate(neck.clone().negate()));
+  }
+  if(coarse)face.geometry.setIndex(near?full:coarse);
+  details(rx,ry,rz,effort,near,style,lag);
   write(1,head);face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=effort;
   body.updateMatrix();
   const inverse=body.matrix.clone().invert();write(2,inverse);
