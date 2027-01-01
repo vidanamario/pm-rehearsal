@@ -1,8 +1,8 @@
-# PM Rehearsal · Rehearsal room V7.1
+# PM Rehearsal · Rehearsal room V7.2
 
-[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=71)
+[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=72)
 
-V7.1 restores the original four V6 characters. Choose **Rhythm**, **Player** and **Face** to see the center part, sunglasses and moustache. For a closer look at both wrists, open [Guitar Study](https://vidanamario.github.io/pm-rehearsal/study.html?v=71) and select **Multi-view** at 25%. See the [cast notes and release checks](docs/handoffs/20261231-original-cast-v71.md).
+Use the **Realistic**, **Anime** or **Arcade 3D** selector beside the camera angle to change the whole band. V7.2 keeps the four original V6 characters and remembers the style in your browser. Try **Rhythm**, **Player** and **Face** for the portrait. Open [Guitar Study](https://vidanamario.github.io/pm-rehearsal/study.html?v=72) and choose **Multi-view** at 25% to see how the pick and fretting wrist move during a change. See the [V7.2 release notes and comparison](docs/handoffs/20270101-v72-styles.md).
 
 Select a track, then choose a player and a camera. Drag to orbit, scroll or pinch to zoom, and Shift-drag to pan. In Fretting, choose Over shoulder and See through neck to look at finger placement from the player's side. Markers show the suggested fingers. The 3D view requires WebGL. Audio, mixing and tabs remain available without it.
 
