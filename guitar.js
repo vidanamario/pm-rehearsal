@@ -134,7 +134,7 @@ const Guitar = (() => {
     const fingers=[null];
     for(let n=1;n<=4;n++) {
       const p=g.fingers[n];
-      fingers.push(p?{...p,lift:0}:{n,s:n===4?5.35:n===3?2.4:3.8,mm:center-offsets[n],lift:n===3?29:19});
+      fingers.push(p?{...p,lift:0}:{n,s:n===4?5.35:n===3?3.17:3.8,mm:center-offsets[n]+(n===3?7.34:0),lift:n===3?33:19});
     }
     return {center,fingers};
   }

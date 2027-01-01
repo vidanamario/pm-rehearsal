@@ -1,0 +1,91 @@
+"""Optional Chromium integration test. Requires Python Playwright and Chromium."""
+import pathlib
+import sys
+from playwright.sync_api import sync_playwright
+
+base = pathlib.Path(__file__).resolve().parents[1]
+errors = []
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width": 1250, "height": 930})
+    page.on("pageerror", lambda exc: (print("Page error", exc), errors.append(str(exc))))
+    page.goto((base / "study.html").as_uri())
+    assert page.locator("#webglNotice").is_hidden()
+    assert page.locator("#symbol").inner_text() == "G"
+    page.add_script_tag(path=str(base / "tests/inspect.js"))
+    data = page.evaluate("inspectStudy()")
+    assert data["poses"] == 72 and len(data["contacts"]) == 11
+    assert data["neck"] == 0 and data["stretch"] < .005
+    print("Minimum digit center spacing in mm", data["minSpacing"])
+    assert data["minSpacing"]>12
+    assert data["pip"] < 110 and data["dip"] < 80
+    assert data["picks"] == 63 and data["pickError"] < .001
+    for c in data["contacts"]:
+        assert c["bone"] == 3 * (1 + c["finger"]), c
+        assert abs(c["clearance"]) < .3 and abs(c["deltaX"]) < 3, c
+        assert -30 < c["along"] < -3, c
+    assert len(data["open"]) == 10 and min(data["open"]) > 2
+    print("Passed WebGL checks on", data["poses"], "poses and", data["picks"], "pick contacts.")
+    page.click('[data-view="pick"]')
+    page.click("#step")
+    assert "String 5" in page.inner_text("#stroke")
+    page.click('[data-view="player"]')
+    page.click('[data-view="fret"]')
+    page.select_option("#view5", "player")
+    page.click("#cut5")
+    page.click("#marks")
+    page.click("#home5")
+    page.click("#tabs button:nth-child(4)")
+    page.click("#solo")
+    assert page.evaluate("Number($('scrub').max)") == 3.2
+    page.select_option("#rate", ".25")
+    page.click("#start")
+    page.wait_for_function("playing && pos > .06", timeout=7000)
+    page.select_option("#rate", ".75")
+    page.wait_for_function("playing && speed === .75 && pos > .20")
+    page.click("#start")
+    assert page.evaluate("!playing && pos>0 && ctx.state==='running'")
+    page.click("#solo")
+    page.evaluate("""()=>{ $('scrub').value=6.42; $('scrub').dispatchEvent(new Event('input')) }""")
+    assert page.inner_text("#symbol") == "Em"
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_function("document.body.scrollWidth<=innerWidth")
+    if len(sys.argv) > 1:
+        page.screenshot(path=sys.argv[1], full_page=True)
+    page.set_viewport_size({"width": 1200, "height": 850})
+    # Exercise legacy Web Audio with a generated silent WAV. No MP3 requests.
+    page.add_init_script("""(() => {
+      const bytes=new ArrayBuffer(48044), v=new DataView(bytes);
+      for(const [p,s] of [[0,'RIFF'],[8,'WAVEfmt '],[36,'data']])
+        [...s].forEach((c,i)=>v.setUint8(p+i,c.charCodeAt(0)));
+      for(const [p,n] of [[4,48036],[16,16],[24,24000],[28,48000],[40,48000]])v.setUint32(p,n,true);
+      for(const [p,n] of [[20,1],[22,1],[32,2],[34,16]])v.setUint16(p,n,true);
+      window.fetch=async()=>new Response(bytes.slice(0));
+    })()""")
+    page.goto((base / "index.html").as_uri())
+    page.wait_for_function("ready", timeout=6000)
+    assert page.evaluate("songs.length===9 && !$('play').disabled && $('webglNotice').hidden")
+    page.click("#play")
+    page.wait_for_function("pos>.01")
+    page.click("#play")
+    page.evaluate("""async()=>{
+      for(let i=0;i<songs.length;i++){
+        await select(i);
+        if(!ready || Object.keys(buffers).length!==7)throw Error('decode');
+        choose('rh','fret'); jump(song.duration*.5);
+      }
+      choose('lead','pick'); choose('bass','fret'); choose('drums','player');
+      choose(null,'band');toggle(muted,'bass');
+    }""")
+    assert page.evaluate("muted.has('bass') && cam==='band'")
+    page.click('a[href="study.html"]')
+    page.wait_for_function("document.querySelector('#symbol')?.textContent==='G'",timeout=10000)
+    # Fallback while 3D is unavailable.
+    page.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
+    page.reload()
+    assert page.locator("#webglNotice").is_visible()
+    page.click("#tabs button:nth-child(2)")
+    assert page.inner_text("#symbol") == "C"
+    assert not errors, errors
+    print("Transport, mobile width, cameras, WebGL fallback and all nine silent-buffer regressions passed.")
+    browser.close()

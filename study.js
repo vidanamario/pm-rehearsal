@@ -179,6 +179,12 @@ const lesson = (() => {
     });
   }
   function initStudy(){
+    // Direct file previews lack the HTTP origin needed by the full stem player.
+    if(location.protocol==='file:'){
+      const link=document.querySelector('header a');
+      link.href='https://vidanamario.github.io/suno-rehearsal/?v=52';
+      link.textContent='Live rehearsal room ↗';
+    }
     try{draw=buildStage($('viewport'),lesson)}
     catch(err){
       console.warn('3D unavailable',err);
