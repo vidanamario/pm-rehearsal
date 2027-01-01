@@ -6,7 +6,7 @@ from playwright.sync_api import sync_playwright
 base = pathlib.Path(__file__).resolve().parents[1]
 errors = []
 with sync_playwright() as playwright:
-    browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    browser = playwright.chromium.launch(args=["--enable-gpu","--enable-unsafe-swiftshader"])
     page = browser.new_page(viewport={"width": 1250, "height": 930})
     page.on("pageerror", lambda exc: (print("Page error", exc), errors.append(str(exc))))
     page.goto((base / "study.html").as_uri())
@@ -23,12 +23,14 @@ with sync_playwright() as playwright:
     assert page.evaluate("cam==='fret'")
     page.add_script_tag(path=str(base / "tests/inspect.js"))
     for model in ("casino","jaguar","strat"):
-        page.select_option("#instrument select", model)
+        page.select_option("#instrument select[aria-label='Instrument model']", model)
         print("Verifying",model)
         data = page.evaluate("inspectStudy()")
         assert data["poses"] == 72 and len(data["contacts"]) == 11
         assert data["neck"] == 0 and data["stretch"] < .005
-        print("Minimum digit center spacing in mm", data["minSpacing"])
+        print("Pad error, open clearance, spacing (mm)", max(abs(c['clearance']) for c in data['contacts']),
+              min(data['open']), data['minSpacing'])
+        print("PIP/DIP (degrees), length error, pick error (mm)", data['pip'],data['dip'],data['stretch'],data['pickError'])
         assert data["minSpacing"]>12
         assert data["pip"] < 110 and data["dip"] < 80
         assert data["picks"] == 63 and data["pickError"] < .001
@@ -38,6 +40,21 @@ with sync_playwright() as playwright:
             assert -30 < c["along"] < -3, c
         assert len(data["open"]) == 10 and min(data["open"]) > 2
         print("Passed WebGL checks on", data["poses"], "poses and", data["picks"], "pick contacts.")
+    page.click('#inspect')
+    page.select_option('#wood','maple')
+    assert page.input_value('#wood')=='maple'
+    page.select_option('#wood','rosewood')
+    for area in ['0','1','2','3','4']:
+        page.select_option('#detail',area)
+        assert page.get_attribute('#inspect','aria-pressed')=='true'
+    page.click('#inspect')
+    assert page.locator('#detail').is_hidden()
+    for view in ['face','full','side','back','front']:
+        page.select_option('#view5',view)
+        assert page.evaluate("cam==='player'")
+    page.click('[data-view="fret"]')
+    for level in ['0','2','1']:
+        page.select_option('#quality',level)
     page.click('[data-view="pick"]')
     page.click("#step")
     assert "String 5" in page.inner_text("#stroke")
@@ -82,12 +99,13 @@ with sync_playwright() as playwright:
     page.evaluate("""()=>{
       for(const [k,list] of [['rh',['casino','strat','jaguar']],['bass',['precision','jazz']]]){
         choose(k,'multi');
-        const select=document.querySelector('#instrument select');
+        const select=document.querySelector('#instrument select:first-child');
         for(const model of list){
           select.value=model;select.dispatchEvent(new Event('change'));
           if(select.value!==model)throw Error('model');
-          const chips=[...document.querySelectorAll('#instrument button')];
-          if(chips.length!==7)throw Error('finishes');
+          const chips=[...document.querySelectorAll('#instrument div button')];
+          const expected=model==='casino'?10:13;
+          if(chips.length!==expected || new Set(chips.map(b=>b.title)).size!==expected)throw Error('finishes');
           for(const b of chips){
             b.click();
             if(b.getAttribute('aria-pressed')!=='true')throw Error('finish');
@@ -95,9 +113,9 @@ with sync_playwright() as playwright:
         }
       }
       choose('lead','multi');
-      if(!document.querySelector('#instrument button[title="Lake blue"][aria-pressed="true"]'))throw Error('lead finish');
+      if(!document.querySelector('#instrument button[data-finish="Lake blue"][aria-pressed="true"]'))throw Error('lead finish');
       choose('rh','multi');
-      if(document.querySelector('#instrument select').value!=='jaguar')throw Error('rhythm selection');
+      if(document.querySelector('#instrument select:first-child').value!=='jaguar')throw Error('rhythm selection');
     }""")
     page.click("#voicings button:nth-child(2)")
     assert page.evaluate("pos>0 && $('voicings').firstChild.getAttribute('aria-current')==='true'")

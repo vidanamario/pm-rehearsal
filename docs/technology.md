@@ -1,5 +1,14 @@
 # Technology review and experiments to run next
 
+## V7 decisions
+
+* The [MakeHuman assets and MPFB terms](https://static.makehumancommunity.org/about/license.html) let us ship the selected body and wardrobe with transparent provenance. [MB-Lab data licensing](https://github.com/animate1978/MB-Lab-docs/blob/master/docs/license.rst) needs separate consideration for redistributable meshes. A [VRM retargeting layer](https://github.com/vrm-c/vrm-specification/blob/master/specification/VRMC_vrm_animation-1.0/README.md) or Mixamo-compatible skeleton would still need the guitar-specific wrist and finger constraints.
+* Blender was absent from PATH and the standard install directory. The direct Python compiler works from the editable morph targets and fitted clothing definitions. Separate parametric instrument plans keep dimensions available for both rendering and contact. The classic script format preserves double-click offline study use. [Three GLTFLoader](https://threejs.org/docs/pages/GLTFLoader.html) with Meshopt and KTX2 remains worth benchmarking for a larger cast. That would require additional loader and decoder assets. No Blender, GLB, external character service or decoder is required today.
+* A GPU skeleton handles the performers. The CPU hand mesh exposes its actual vertex positions for collision and contact tests. [Handrix](https://www.dgp.toronto.edu/~gelkoura/handrix/paper.html) and the [SIGGRAPH Asia dual-hand implementation](https://github.com/xupei0610/guitar) informed the distinction between articulation and verified interaction. No research weights, motion capture or inferred song notes were imported.
+* The session model catalogue listed [GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) as its highest Astra version. The work used visual inspection of manufacturer references, browser renders and time-sampled playback frames. No paid inference service or new runtime AI was connected. Geometry and Web Audio tests determine contact and timing. The earlier API cost notes below are historical.
+
+## Earlier V6 screen
+
 Checked at the turn of 2026–27. Dates indicate the latest push month reported by GitHub for each linked repository at inspection, including non-code pushes. None reported archived. They are weak maintenance signals. Runtime and effort below are engineering estimates for this app. Commercial screening refers to code under stated terms. Check model weights, assets, codecs, recordings and data rights independently before distribution.
 
 | Candidate and activity | Capabilities and fit | Compute and integration | Commercial screen |

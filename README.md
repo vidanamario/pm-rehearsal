@@ -1,6 +1,6 @@
-# PM Rehearsal · Rehearsal room V6.0
+# PM Rehearsal · Rehearsal room V7.0
 
-[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=60)
+[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=70)
 
 Select a track, then choose a player and a camera. Drag to orbit, scroll or pinch to zoom, and Shift-drag to pan. In Fretting, choose Over shoulder and See through neck to look at finger placement from the player's side. Markers show the suggested fingers. The 3D view requires WebGL. Audio, mixing and tabs remain available without it.
 
@@ -10,7 +10,11 @@ Use No lead, No bass or the individual mixer controls to play a part yourself. S
 
 The player and both hands share one clock. Click any panel to enlarge it. Turn on **Joints** to inspect the simulated arm and finger chains. The **Markers** button controls the finger labels and pick guide. To return to the full ensemble, select **Band**.
 
-Select rhythm, lead or bass to choose a model and finish. Each player keeps their own choice in this browser when local storage is available. Model changes alter the appearance and scale length. They preserve the audio and tuning. These are original simplified 3D studies, with no manufacturer logos or endorsement.
+Select rhythm, lead or bass to choose a model and finish. Each player keeps their own choice in this browser when local storage is available. Instrument changes preserve the audio and tuning. The fretboard and both hands adapt to the selected scale, string gauges and taper. The models are original visual studies. See the [V7 reference notes](docs/handoffs/20261231-studio-v7.md) for the specific versions, measured dimensions and estimates.
+
+**Inspect** isolates the current instrument. Switch between the whole instrument, body, headstock, bridge and back. Drag to orbit, zoom as usual, and use **Done** to return. The Stratocaster and both basses offer rosewood and maple boards. The first seven finish choices are retained, including saved choices from V6. Finishes are simulations and include custom combinations.
+
+Use **Full body** or **Face** in the angle menu for a closer look at the four performers. **Performance** turns off real-time shadows and caps the pixel ratio. **Balanced** adds shadows. **High quality** increases the pixel and shadow budgets. The quality preference is stored locally.
 
 Drag on the intensity strip to loop a range. Click it to seek. **Loop bar** repeats the current bar and **Clear range** exits it. Choosing a point outside the range releases it. **Loop** selects section looping instead. The strip shows combined part energy. Chord cards jump to the start of each estimated voicing.
 
@@ -38,6 +42,10 @@ The recordings are encoded from stereo playback. Six separated parts per song po
 
 ## Running locally
 
-Serve this folder over HTTP, for example with `python -m http.server 8000`, and open [the local app](http://localhost:8000/). All media and scripts are included. The player requests audio for the current track. No sign-in or third-party services are required.
+Serve this folder over HTTP, for example with `python -m http.server 8000`, and open [the local app](http://localhost:8000/). The full checkout includes all media and scripts. A sparse development checkout without the audio folder can run Guitar Study directly. The room needs those original files for playback. The player requests audio for the current track. No sign-in or third-party services are required.
 
 See [NOTICES.txt](NOTICES.txt) for credits and library terms. Those terms do not license the recordings or likenesses.
+
+## Reproduce the checks
+
+Run `node --test` and `python tests/browser.py` with Playwright Chromium installed. `python tests/gallery.py PATH` captures the camera matrix without markers, and `python tests/performance.py` measures frame delivery. Both use local pages with recording requests blocked. See [STATUS](STATUS.md) for measurements and caveats. No asset rebuild is needed to serve this repository.

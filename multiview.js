@@ -36,7 +36,7 @@ const MultiView = (() => {
           const target=world(pos);
           const span=i===1?Math.max(2.1/c.aspect,1.16):Math.max(2.68/c.aspect,1.62);
           const distance=span/(2*Math.tan(c.fov*Math.PI/360));
-          const direction=i===1?V(-.19,.27,1):V(.43,-.24,1);
+          const direction=i===1?V(-.19,.27,1):V(.48,-.43,1);
           c.position.copy(target).addScaledVector(direction.normalize().applyQuaternion(rotation),distance);
           c.up.set(0,1,0).applyQuaternion(rotation);
           c.lookAt(target);
