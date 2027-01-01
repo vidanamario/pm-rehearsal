@@ -8,3 +8,11 @@
 .gearline{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .gearline .viewbar{margin:5px 0}
 @media(max-width:600px){#instrument{gap:9px}#instrument select{font-size:12px}#instrument div{gap:5px}#instrument button{width:17px;height:17px}}
+
+#instrument div{flex-wrap:wrap; max-width:100%}
+#instrument .inspect{font:13px "Segoe UI",sans-serif;border-radius:5px;width:auto;height:auto;padding:5px 10px;color:#222;background:#fff}
+#instrument .inspect[aria-pressed=true]{background:#222;color:white;outline:none}
+#instrument select,#quality{background:white;color:#222;border:1px solid #dedede;border-radius:5px}
+#instrument [hidden],#quality[hidden]{display:none}
+#quality{font:12px "Segoe UI",sans-serif;padding:5px}
+@media(max-width:600px){#instrument div{order:3;width:100%}#instrument button{width:18px;height:18px}}

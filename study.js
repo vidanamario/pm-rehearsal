@@ -182,7 +182,7 @@ const lesson = (() => {
     // Direct file previews lack the HTTP origin needed by the full stem player.
     if(location.protocol==='file:'){
       const link=document.querySelector('header a');
-      link.href='https://vidanamario.github.io/pm-rehearsal/?v=60';
+      link.href='https://vidanamario.github.io/pm-rehearsal/?v=70';
       link.textContent='Live rehearsal room ↗';
     }
     try{draw=buildStage($('viewport'),lesson)}

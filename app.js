@@ -375,8 +375,7 @@ function tex(fn,w=256,h=w){let c=document.createElement('canvas');c.width=w;c.he
 const checks=tex((g,w)=>{g.fillStyle='#48423d';g.fillRect(0,0,w,w);for(let n=0;n<256;n+=32){for(let j=0;j<2;j++){g.fillStyle='#d5c9aa75';g.fillRect(n+4,0,4,w);g.fillStyle='#08080852';g.fillRect(n+13,0,11,w);g.transform(0,1,1,0,0,0)}}});
 checks.wrapS=checks.wrapT=T.RepeatWrapping;checks.repeat.set(7,3.5);
 const plaid=new T.MeshPhongMaterial({color:0xffffff,map:checks,side:T.DoubleSide,shininess:6});
-const lamp=(x,y,z,c,intensity)=>{let l=new T.DirectionalLight(c,intensity);l.position.set(x,y,z);scene.add(l)};
-scene.add(new T.HemisphereLight(0xfff8ee,0xaaa5ae,1.10));lamp(-5,8,7,0xfff2e3,1.99);lamp(6,5,-6,0xfff4df,2.42);lamp(5,2,6,0xe3edff,.64);
+const lighting=Studio(T,renderer,scene);
 const shadeMap=tex(g=>{let gradient=g.createRadialGradient(128,128,10,128,128,128);gradient.addColorStop(0,'#2d201b99');gradient.addColorStop(.6,'#52484136');gradient.addColorStop(1,'#4440');g.fillStyle=gradient;g.fillRect(0,0,256,256)});
 function shadow(p,x,z,w,d,y=-8.155){let a=mesh(p,new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:shadeMap,transparent:true,depthWrite:false}),x,y,z);a.rotation.x=-pi/2;return a}
 let seed=921;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -502,7 +501,7 @@ function hand(p,k,side){
  }
  geo.setAttribute("color",new T.Float32BufferAttribute(cc,3));
  const o=mesh(p,geo,new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:19,specular:0x18120e})),v=geo.attributes.position,mm=Array.from({length:17},()=>new T.Matrix4());
- o.frustumCulled=false;
+ o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;
  const pivot=V(),X=V(),Y=V(),Z=V(),factor=handScale;
  function transform(i,r,t,a,b){
   let d=sub(t,r),l=d.length(),e=sub(b,a),sz=e.length()/l;
@@ -702,6 +701,8 @@ scene.fog=new T.Fog(0xf4f3f0,66,129);
 
 let motion=false,cut=false;let az=0,el=.12,dist=1,mode='',guide=true,offset=V(),goal=V(),active,focus=V(),zoomLen=1,W,H;
 const gear=Instruments.controls(()=>render());
+let inspecting=-1,preview,original;
+
 const stageBox=canvas3.parentElement,overlay=$('points'),hud=overlay.getContext('2d');
 function reset(){az=0;el=cam==='band'?.166:(cam==='player'||cam==='multi')?.083:cam==='fret'?(lesson?.27:.128):.221;dist=1;offset.set(0,0,0);focus.set(0,0,0);$('view5').value='front'}
 function project(pt){let u=pt.clone().project(camera);return [(1+u.x)*W/2,(1-u.y)*H/2,u.z]}
@@ -713,19 +714,46 @@ function pin(point,t,col,size=10){
 function render(){
  const a=cam==='band',f=cam==='fret',r=cam==='pick',multi=cam==='multi',close=f||r;
  $('motion').hidden=!multi;
- gear(a?null:part);
- const ratio=Math.min(devicePixelRatio||1,1.65);
+ const detail=gear(a?null:part);
+ if(detail!==inspecting){inspecting=detail;mode=''}
+ const isolate=detail>=0;
+ if(preview)preview.visible=false;
+ stage.visible=!isolate;
+ if(!lesson)$('caption').hidden=isolate;
+ const ratio=lighting.ratio();
  W=canvas3.clientWidth;H=canvas3.clientHeight;
  if(!W||!H)return;
  if(W!==renderer.w5||H!==renderer.h5||renderer.getPixelRatio()!==ratio){
  renderer.w5=W;renderer.h5=H;renderer.setPixelRatio(ratio);renderer.setSize(W,H,false);overlay.width=W*ratio;overlay.height=H*ratio;hud.setTransform(ratio,0,0,ratio,0,0);camera.aspect=W/H;camera.updateProjectionMatrix()
  }
- if(mode!==part+cam){reset();mode=part+cam}
+ if(mode!==part+cam){reset();mode=part+cam;if(isolate)el=0}
  studio.visible=a;
- for(let m of Object.values(band))if(m.axe)m.axe.userData.cutaway(f&&cut);
+ for(let m of Object.values(band))if(m.axe)m.axe.userData.cutaway(!isolate&&f&&cut);
  $('cut5').hidden=!f;
  if(!lesson)$('fplay').textContent=playing?'Pause':'Play';
  active=band[part];let state;
+ if(isolate){
+  const {p,plan:d}=active.axe.userData.cutaway(false);
+  if(original!==p){
+   if(preview)scene.remove(preview);
+   original=p;preview=p.clone();scene.add(preview);
+  }
+  preview.visible=true;
+  const left=d.id==='casino'||d.id==='jaguar'?-2.06:d.bass?-.81:-1.38;
+  const right=d.scale/100+(d.bass?2.45:2.04),end=d.bass?4.6:3.26;
+  const [center,width,height]=[[(right+left)/2,right-left+.48,4.68],[(left+end)/2,end-left+.3,4.32],
+   [d.scale/100+(d.bass?1.03:.87),d.bass?3.24:2.48,1.56],[0,2.65,1.78],[(right+left)/2,right-left+.48,4.68]][detail];
+  camera.aspect=W/H;camera.updateProjectionMatrix();
+  const target=add(V(center-1.24,0,-.143),offset);
+  zoomLen=Math.max(width/camera.aspect,height)/(2*Math.tan(camera.fov*pi/360))*dist;
+  const angle=az+(detail===4?pi:0);
+  camera.position.copy(target).addScaledVector(V(Math.sin(angle)*Math.cos(el),Math.sin(el),Math.cos(angle)*Math.cos(el)),zoomLen);
+  camera.up.copy(up);camera.lookAt(target);
+  hud.clearRect(0,0,W,H);
+  for(const id of ['motion','marks','cut5','cue'])$(id).hidden=true;
+  lighting.shadows(target,detail===3?2:detail===2?2.3:detail===1?4:8);
+  renderer.render(scene,camera);return;
+ }
  for(let k in band){let member=band[k];member.p.visible=a||k===part;if(member.p.visible){let q=member.tick();if(k===part)state=q}}
  if(a)goal.set(1.12,1.96,-.39);else if(close){
   let point=state[f?'fret':'pick'].clone();if(r&&lesson)point.set(-.77,.02,.19);else if(r)point.add(V(-.35,.083,.19));
@@ -742,12 +770,13 @@ function render(){
  camera.position.copy(target).addScaledVector(dir,zoomLen);camera.up.copy(up);
  if(close)camera.up.applyQuaternion(active.axe.getWorldQuaternion(new T.Quaternion()));
  camera.lookAt(target);
+ lighting.shadows(target,a?22:close?3.6:10.8);
  if(multi){
   MultiView.render(renderer,scene,camera,hud,active,state,W,H,guide,motion,lesson);
   $('marks').hidden=false;$('cue').hidden=true;
  }else{
  renderer.render(scene,camera);
- hud.clearRect(0,0,W,H);$('marks').hidden=!f;$('cue').hidden=!close;
+ hud.clearRect(0,0,W,H);$('marks').hidden=!close;$('cue').hidden=!close;
  if(f&&guide){
   const world=pt=>active.axe.localToWorld(pt.clone());
   let prev=[];
@@ -775,7 +804,7 @@ function render(){
  }
  }
  if(lesson){
-  if(r){
+  if(r&&guide){
    const tip=state.pick.clone();
    const [x,y]=project(active.axe.localToWorld(tip));
    hud.beginPath();hud.arc(x,y,7,0,2*pi);
@@ -808,7 +837,7 @@ canvas3.onpointermove=e=>{
 canvas3.oncontextmenu=e=>e.preventDefault();
 canvas3.onpointercancel=canvas3.onlostpointercapture=e=>fingers.delete(e.pointerId);
 canvas3.onpointerup=e=>{
- fingers.delete(e.pointerId);if(dragged||e.button!==0)return;
+ fingers.delete(e.pointerId);if(dragged||e.button!==0||inspecting>=0)return;
  let b=canvas3.getBoundingClientRect(),x=(e.clientX-b.left)/W,y=(e.clientY-b.top)/H;
  if(cam==='multi'){
   const target=MultiView.hit(W,H,x*W,y*H);
