@@ -1,6 +1,6 @@
-# PM Rehearsal · 7.0
+# PM Rehearsal · 7.1
 
-[Open rehearsal](https://vidanamario.github.io/pm-rehearsal/?v=70) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Development log](docs/handoffs/20261231-studio-v7.md)
+[Open rehearsal](https://vidanamario.github.io/pm-rehearsal/?v=71) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Development log](docs/handoffs/20261231-original-cast-v71.md)
 
 The nine existing arrangements remain listening-based estimates. The four-bar study is a separate deterministic exercise. No external service or new runtime dependency is required.
 
@@ -25,13 +25,15 @@ Chromium sampled the deformed left hand at 72 poses per guitar, with 11 fretted 
 
 | Model | Maximum absolute pad clearance | Minimum open clearance | Minimum sampled finger centerline spacing |
 |---|---:|---:|---:|
-| Stratocaster | 0.039 mm | 2.296 mm | 13.34 mm |
-| Jaguar | 0.043 mm | 2.225 mm | 13.26 mm |
-| Casino | 0.041 mm | 2.383 mm | 13.31 mm |
+| Stratocaster | 0.030 mm | 2.393 mm | 13.37 mm |
+| Jaguar | 0.030 mm | 2.322 mm | 13.29 mm |
+| Casino | 0.031 mm | 2.482 mm | 13.33 mm |
 
-Pad clearance is the difference between the front of the string and the nearest surface at that string's center plane. Small negative values model slight overlap. The maximum column rounds up and minima round down. Finger spacing samples eight points per phalanx and excludes the thumb. Maximum sampled PIP and DIP flexion was 103.73° and 74.69° rounded up, within the 110° and 80° engineering limits. The four solved digits had less than 0.001 mm of segment-length error.
+Pad clearance is the difference between the front of the string and the nearest surface at that string's center plane. Small negative values model slight overlap. The maximum column rounds up and minima round down. Finger spacing samples eight points per phalanx and excludes the thumb. Maximum sampled PIP and DIP flexion was 103.54° and 74.55° rounded up, within the 110° and 80° engineering limits. The four solved digits had less than 0.001 mm of segment-length error.
 
-The previous maximum absolute pad error was 0.244 mm under the old parallel-string model. V7 measures against tapered string paths. The smaller minimum open-string margin deserves attention even though it still exceeds the 2 mm criterion. The check uses the same four known grips for calibration and evaluation. It does not establish accuracy on unseen voicings.
+V7.0 measured 0.043 mm maximum absolute error and 2.225 mm minimum open clearance on these tapered string paths. V7.1 measured 0.031 mm and 2.322 mm. The same four known grips are used for calibration and evaluation. These values apply only to this exercise.
+
+Run `python tests/cast.py` for the four identity checks and the 116-pose wrist test. At each sample the hand and arm boundaries on the study Strat were within 0.001 mm on both wrists. Repeating a seek produced the same wrist locations. In the sample window over the picking area, the lowest hand vertex was 5.14 mm above the nominal plane. This last check excludes the plectrum and uses a rectangular window, so it does not rule out contacts with hardware or collisions outside that area.
 
 ## Frame measurements
 
@@ -39,14 +41,14 @@ Run `python tests/performance.py`. These are 80 consecutive intervals per case i
 
 | Preset | View | Canvas pixels | Mean FPS | p95 frame ms |
 |---|---|---:|---:|---:|
-| Performance | Multi-view | 1045 × 470 | 57.8 | 16.8 |
-| Balanced | Multi-view | 1045 × 470 | 53.9 | 33.3 |
-| Balanced | Band | 1045 × 470 | 46.6 | 33.4 |
-| High quality | Multi-view | 1567 × 705 | 36.6 | 50.0 |
-| High quality | Player | 1567 × 705 | 55.2 | 33.3 |
-| Performance | Multi-view at 390 CSS px | 368 × 380 | 60.0 | 16.7 |
+| Performance | Multi-view | 1045 × 470 | 60.0 | 16.8 |
+| Balanced | Multi-view | 1045 × 470 | 60.0 | 16.7 |
+| Balanced | Band | 1045 × 470 | 45.3 | 33.4 |
+| High quality | Multi-view | 1567 × 705 | 40.3 | 33.4 |
+| High quality | Player | 1567 × 705 | 60.0 | 16.7 |
+| Performance | Multi-view at 390 CSS px | 368 × 380 | 60.0 | 16.8 |
 
-The 60 FPS target is not sustained in the main desktop scenarios. Physical mobile performance and device output latency remain unmeasured. Next profile shadow passes and off-camera skinning on the discrete GPU and a real phone. See the [V7 development log](docs/handoffs/20261231-studio-v7.md) and [V6 measurements](https://github.com/vidanamario/pm-rehearsal/blob/2e34938/STATUS.md).
+V7.0 measured 53.9 FPS for Balanced multi-view and 46.6 FPS in the band view. V7.1 reached the 60 FPS target in Balanced multi-view in this run. The full band and high-quality multi-view remain below target. Treat differences between brief runs as indicative. Physical mobile performance and device output latency remain unmeasured. Next profile shadow passes and off-camera skinning on the discrete GPU and a real phone. See the [V7 development log](docs/handoffs/20261231-studio-v7.md) and [V6 measurements](https://github.com/vidanamario/pm-rehearsal/blob/2e34938/STATUS.md).
 
 ## Boundaries and next experiment
 

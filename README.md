@@ -1,6 +1,8 @@
-# PM Rehearsal · Rehearsal room V7.0
+# PM Rehearsal · Rehearsal room V7.1
 
-[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=70)
+[Open the rehearsal room](https://vidanamario.github.io/pm-rehearsal/?v=71)
+
+V7.1 restores the original four V6 characters. Choose **Rhythm**, **Player** and **Face** to see the center part, sunglasses and moustache. For a closer look at both wrists, open [Guitar Study](https://vidanamario.github.io/pm-rehearsal/study.html?v=71) and select **Multi-view** at 25%. See the [cast notes and release checks](docs/handoffs/20261231-original-cast-v71.md).
 
 Select a track, then choose a player and a camera. Drag to orbit, scroll or pinch to zoom, and Shift-drag to pan. In Fretting, choose Over shoulder and See through neck to look at finger placement from the player's side. Markers show the suggested fingers. The 3D view requires WebGL. Audio, mixing and tabs remain available without it.
 

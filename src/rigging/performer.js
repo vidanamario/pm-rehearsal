@@ -3,11 +3,11 @@ const StudioCast={};
 
 // Mesh assets use the MakeHuman A pose. Bone matrices carry each bind-space
 // segment directly to its target, in the same body frame as the hand IK.
-function performer(T,body,k,refresh){
+function performer(T,body,k,refresh,kit){
  const {joints,meshes}=StudioCast[k],V=(...a)=>new T.Vector3(...a),mat=()=>new T.Matrix4();
  const at=(key,s=1)=>V(...joints[key]).multiply(V(s,1,1));
  const neck=at('neck'),eye=at('l-eye'),shoulder=s=>at('l-shoulder',s);
- const bones=Array.from({length:13},()=>{
+ const bones=Array.from({length:19},()=>{
   const bone=new T.Bone();body.add(bone);bone.matrixAutoUpdate=false;return bone;
  });
  const skeleton=new T.Skeleton(bones,bones.map(mat));
@@ -26,6 +26,14 @@ function performer(T,body,k,refresh){
   const [sx,sy]=joints['l-shoulder'],[ex,ey,ez]=joints['l-elbow'];
   const arm= X-sx+(y-sy)*.22;
   if(arm<.72)return blend(0,i,smooth(arm,-.39,.64));
+  if(X>3.29){
+   const [wx,wy,wz]=joints['l-hand'];
+   const depth=((X-ex)*(wx-ex)+(y-ey)*(wy-ey)+(z-ez)*(wz-ez))/((wx-ex)**2+(wy-ey)**2+(wz-ez)**2);
+   const end=side===1?13:14;
+   if(depth>.57)return blend(end+4,end,smooth(depth,.57,.78));
+   if(depth>.375)return blend(end+2,end+4,smooth(depth,.375,.57));
+   if(depth>.17)return blend(i+1,end+2,smooth(depth,.17,.375));
+  }
   return blend(i,i+1,smooth((X-ex)*.62-(y-ey)*.68+(z-ez)*.34,-.46,.45));
  }
  function bytes(s){return Uint8Array.from(atob(s),ch=>ch.charCodeAt(0)).buffer}
@@ -51,12 +59,14 @@ function performer(T,body,k,refresh){
     const beard=(1-smooth(X,.57,.74))*smooth(depth,-.55,-.14)*
      smooth(below,.91-X*.83,1.09-X*.9)*(1-smooth(below,1.1,1.31));
     const whiskers=(1-smooth(X,.2,.36))*smooth(below,.49,.57)*(1-smooth(below,.58,.64))*smooth(depth,.04,.19);
-    const shade=Math.max(whiskers,beard)*({rh:.39,lead:.07,bass:.56,drums:.7}[k]);
+    const shade=Math.max(whiskers,beard)*({rh:.39,lead:.58,bass:.91,drums:.68}[k]);
     shading.push(1-.77*shade,1-.63*shade,1-.52*shade);
     const w=(1-smooth(Math.abs(dx),.08,.18))*(1-smooth(Math.abs(dy),.051,.18))*smooth(z,eye.z+.04,eye.z+.108);
     blink.push(0,(-dy-.016)*w,.019*w);
     const brow=(1-smooth(Math.abs(dx),0,.27))*(1-smooth(Math.abs(dy-.145),0,.16))*smooth(z,eye.z,eye.z+.065);
-    expression.push(0,-brow*.023,0);
+    const cheek=(1-smooth(Math.abs(X-.36),.01,.26))*(1-smooth(Math.abs(y-7.61),.05,.42))*smooth(z,.92,1.36);
+    const lips=(1-smooth(X,.15,.35))*(1-smooth(Math.abs(y-7.44),0,.14))*smooth(z,1.31,1.48);
+    expression.push(Math.sign(x)*cheek*.027,cheek*.038-brow*.032+.016*lips,-.017*lips);
    }
   }
   geometry.setAttribute('position',new T.BufferAttribute(pos,3));
@@ -65,6 +75,19 @@ function performer(T,body,k,refresh){
   geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(amounts,4));
   geometry.setIndex(new T.BufferAttribute(new Uint16Array(bytes(spec.index)),1));geometry.computeVertexNormals();
   if(kind==='skin'){
+   // Smooth across texture atlas seams, especially the elbow and neck.
+   const shared=new Map(),normals=geometry.attributes.normal;
+   for(let i=0;i<normals.count;i++){
+    const id=pos[3*i]+','+pos[3*i+1]+','+pos[3*i+2];
+    if(!shared.has(id))shared.set(id,[]);
+    shared.get(id).push(i);
+   }
+   for(const same of shared.values())if(same.length>1){
+    const avg=V();
+    for(const i of same)avg.add(V().fromBufferAttribute(normals,i));
+    avg.normalize();
+    for(const i of same)normals.setXYZ(i,avg.x,avg.y,avg.z);
+   }
    geometry.setAttribute('color',new T.Float32BufferAttribute(shading,3));
    geometry.morphTargetsRelative=true;
    geometry.morphAttributes.position=[new T.Float32BufferAttribute(blink,3),new T.Float32BufferAttribute(expression,3)];
@@ -78,7 +101,15 @@ function performer(T,body,k,refresh){
    material.transparent=true;material.alphaTest=.035;material.opacity=.74;material.depthWrite=false;
    material.roughness=1;
   }
-  if(kind==='hair'){material.alphaToCoverage=true;material.alphaTest=k==='bass'?.07:.31;material.roughness=k==='bass'?1:.64;if(k==='bass')material.color.set(0x66463c)}
+  if(kind==='hair'){
+   material.alphaToCoverage=true;material.alphaTest=.25;material.roughness=.64;
+   material.color.set(k==='rh'?0x836351:0x624d43);
+  }
+  if(kind==='cloth')tailor(material,k);
+  if(kind==='skin'){
+   skinDetail(T,material,k);
+   if(k==='drums')armBands(material);
+  }
   if(spec.normal){material.normalMap=map(spec.normal,false);material.normalScale.set(.43,.43)}
   const object=new T.SkinnedMesh(geometry,material);
   object.name=k+' '+kind;object.bind(skeleton,mat());object.frustumCulled=false;
@@ -93,17 +124,8 @@ function performer(T,body,k,refresh){
     bones[s===1?11:12].add(highlight);
    }
   }
-  if(kind==='hair'&&k==='bass'){
-   const under=geometry.clone(),points=under.attributes.position;
-   for(let i=0;i<points.count;i++){
-    const t=(points.getY(i)-eye.y)*.09;
-    points.setXYZ(i,points.getX(i)*.966,points.getY(i)-Math.max(.018,t),points.getZ(i)*.96+.017);
-   }
-   under.computeVertexNormals();
-   const lining=new T.SkinnedMesh(under,new T.MeshStandardMaterial({color:0x211917,roughness:1,side:T.DoubleSide}));
-   lining.bind(skeleton,mat());lining.frustumCulled=false;body.add(lining);
-  }
  }
+ const details=identity(T,k,bones,at,face,kit);
  function write(id,m){bones[id].matrix.copy(m);bones[id].matrixWorldNeedsUpdate=true}
  const translate=v=>mat().makeTranslation(v.x,v.y,v.z);
  function rotate(point,rx,ry,rz){
@@ -120,7 +142,7 @@ function performer(T,body,k,refresh){
  function arm(s,wrist,bent){
   const i=s===1?3:5,root=shoulder(s);
   const goal=wrist.clone().sub(root),len=goal.length();goal.normalize();
-  const pole=V(s*.49,-1,bent?-.63:.22);
+  const pole=bent?V(s*.49,-1,-.63):s<0?V(-.84,-1,.405):V(.49,-1,-.32);
   pole.addScaledVector(goal,-pole.dot(goal)).normalize();
   const elbow=root.clone().addScaledVector(goal,len*.51)
    .addScaledVector(pole,Math.sqrt(Math.max(.065,2.94**2-len**2*.25)));
@@ -128,8 +150,9 @@ function performer(T,body,k,refresh){
   write(i,align(root,elbow0,root,elbow));write(i+1,align(elbow0,at('l-hand',s),elbow,wrist));
   return elbow;
  }
- function pose(rx,ry,rz,glance,blink,effort){
+ function pose(rx,ry,rz,glance,blink,effort,near){
   const head=rotate(neck,rx,ry,rz);
+  details(rx,ry,rz,effort,near);
   write(1,head);face.morphTargetInfluences[0]=blink;face.morphTargetInfluences[1]=effort;
   body.updateMatrix();
   const inverse=body.matrix.clone().invert();write(2,inverse);
@@ -146,7 +169,7 @@ function performer(T,body,k,refresh){
    bones[socket].children[0].visible=blink<.32;
   }
  }
- return {arm,pose,shoulder,eye};
+ return {arm,pose,shoulder,eye,bones,skin:face.material,skinGeo:face.geometry};
 }
 
 // Two ends in instrument space, one shoulder in the moving torso frame.

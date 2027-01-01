@@ -23,13 +23,17 @@ const lesson = (() => {
       // finger on high e needs an extra lateral correction (see tests/inspect.js).
       const treble=p.n===2?clamp((p.s-2)/3):0;
       // Submillimetre pad compensation by digit and lateral reach.
-      const correction=[0,.38-.15*p.s,.15-.15*Math.min(2,p.s)+.03*Math.max(0,p.s-2),.04-.02*p.s,.08];
+      const correction=[0,.38-.15*p.s,.15-.15*Math.min(2,p.s)+.03*Math.max(0,p.s-2)-.25*treble**2,.065-.02*p.s+.04*Math.max(0,1-Math.abs(p.s-2)),.059];
       const z=[0,0,-.010,.0045,.011][p.n]+.03*treble+(p.lift+correction[p.n])/100;
       return {x:300-p.mm/1.835,y,bar:y,contact:clamp(1-p.lift/3),z,padY:-.05*treble,lift:0};
     });
     const y=sy(h.pick.s,'rh');
     return {pts,x:300-h.center/1.835,depth:0,px:-20+.25*y,y,
-      roll:.018*y,clearance:.105*h.pick.lift};
+      roll:.018*y,clearance:.105*h.pick.lift,travel:h.u,
+      // Blend direction over the free return, away from string contacts.
+      sweep:(Guitar.pose(score,Math.min(score.duration,pos+.018)).pick.s-
+             Guitar.pose(score,Math.max(0,pos-.018)).pick.s)*.46,
+      release:h.pick.lift};
   }
 
   // Solve a planar three-link curl. Coupled DIP flexion keeps a single

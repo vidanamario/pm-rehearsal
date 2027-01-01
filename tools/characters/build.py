@@ -106,37 +106,101 @@ def prepare(verts,uv,faces,kind,albedo,norm=None):
     return dict(kind=kind,position=packed,uv=encode(np.rint(np.array(u)*16000).astype('<i2')),
                 index=encode(np.array(tri,'<u2')),color=albedo,normal=norm)
 
-def build(k,features,muscle,suit,hair,brows,skin,eyes,shoes):
-    v=V+features+M*(1-muscle)+H*muscle
+# The V6 hand is one Catmull-Clark step over these quads, in OBJ order.
+# Keep the exact topology, including all the seams in the original UV atlas.
+def cuffs():
+    faces=np.array(G['body'])
+    ids=np.r_[8190:9479,9687:9878,9951:9953,10032:10037,10038:10043,
+              10072:10171,10187:10188,10201:10209,10231:10289]
+    left=faces[ids,:,0]
+    corners=np.unique(left)
+    assert len(corners)==1669 and len(ids)==1658
+    # Match the opposite arm before applying any asymmetric surface detail.
+    right=np.unique(faces[:,:,0])
+    right=right[V[right,0]<-3]
+    mirror={}
+    for start in range(0,len(corners),128):
+        chunk=corners[start:start+128]
+        distance=np.sum((V[chunk,None,:]*[-1,1,1]-V[right])**2,axis=2)
+        mirror.update(zip(map(int,chunk),map(int,right[distance.argmin(1)])))
+    assert len(set(mirror.values()))==len(corners)
+    by_set={frozenset(f):i for i,f in enumerate(faces[:,:,0])}
+    cut=set(ids)|{by_set[frozenset(mirror[a] for a in f)] for f in left}
+    assert len(cut)==2*len(ids)
+    hand=json.JSONDecoder().raw_decode((out.parents[1]/'app.js').read_text(encoding='utf8').split('const T=THREE, data=')[1])[0]['hand']
+    tris=np.array(hand['f']).reshape(-1,4,2,3)
+    assert np.array_equal(tris[:,:,0,0],np.searchsorted(corners,left))
+    edges={}
+    for i,row in enumerate(left):
+        for n,v in enumerate(row):
+            pair=tuple(sorted([v,row[(n+1)%4]]))
+            if pair in edges:del edges[pair]
+            else:edges[pair]=int(tris[i,n,0,1])
+    ring=[[int(np.searchsorted(corners,a)),edge,int(np.searchsorted(corners,b)),int(a),int(b),mirror[a],mirror[b]]
+          for (a,b),edge in edges.items()]
+    return cut,ring,encode(np.rint(UV[faces[ids,:,1]]*16000).astype('<u2'))
+
+cut,ring,atlas=cuffs()
+
+def sleeves(vs,uv,faces,k,joints):
+    # Clip across the upper arm in bind space and interpolate the maps at
+    # the hem. The tank's armholes follow the side of the chest.
+    x=abs(vs[:,0]);y=vs[:,1]
+    root=joints['l-shoulder']
+    axis=joints['l-elbow']-root
+    d=(np.stack([x,y,vs[:,2]],1)-root)@(axis/np.linalg.norm(axis))
+    if k=='drums':
+        plane=x-1.62+.10*np.maximum(0,y-5.34)
+    else:
+        plane=np.minimum(d-1.47,x-2.26)
+    plane=np.where((y>3.6)|(x>3.1),plane,-1)
+    p=list(vs);t=list(uv);trim=[]
+    for row in faces:
+        poly=[]
+        for i,(a,u) in enumerate(row):
+            b,v=row[(i+1)%len(row)]
+            if plane[a]<=0:poly.append((a,u))
+            if (plane[a]>0)!=(plane[b]>0):
+                w=plane[a]/(plane[a]-plane[b])
+                poly.append((len(p),len(t)))
+                p.append(vs[a]+w*(vs[b]-vs[a]))
+                t.append(uv[u]+w*(uv[v]-uv[u]))
+        if len(poly)>=3:trim.append(poly)
+    return np.array(p),np.array(t),trim
+
+def build(k,width,suit,hair,brows,skin,eyes,shoes):
+    v=V+C+M
+    v[:,0]*=1+(width-1)*np.clip((v[:,1]-6.7)/.44,0,1)
     joints=joint(v)
     hidden=set()
     meshes=[]
     for name,kind in [('clothes/male_casualsuit0'+suit,'cloth'),('clothes/shoes0'+shoes,'shoes'),
                       ('hair/'+hair,'hair'),('eyebrows/eyebrow0'+brows,'brow'),('eyes/low-poly','eyes')]:
+        if kind=='hair' and not hair:continue
         vs,uv,faces,mask=proxy(name,v)
-        if kind in ['cloth','shoes']:hidden|=mask
+        if kind=='cloth':
+            if k!='bass':vs,uv,faces=sleeves(vs,uv,faces,k,joints)
+            hidden.update(i for i in mask if abs(v[i,0])<({'drums':1.32,'bass':2.13}.get(k,2.18)) or v[i,1]<2.1)
+        if kind=='shoes':hidden|=mask
         if kind=='eyes':
             path='eyes/materials/'+eyes+'_eye.png'
         else:
             spec=z.read(name+'/'+name.split('/')[-1]+'.mhmat').decode()
             path=name+'/'+re.search('diffuseTexture +([^\n]+)',spec)[1].strip()
-        tex=texture(path,dict(cloth=1024,shoes=512,hair=1024,brow=256,eyes=256)[kind])
+        tex=texture(path,dict(cloth=1024,shoes=512,hair=1536,brow=256,eyes=256)[kind])
         normal=texture(path.replace('diffuse','normal'),512,True) if kind=='cloth' else None
         meshes.append(prepare(vs,uv,faces,kind,tex,normal))
-    # Leave the hand surface and its contact weights to the exercise rig.
-    side=v.copy();side[:,0]=abs(side[:,0])
-    axis=joints['l-hand']-joints['l-elbow']
-    dist=(side-joints['l-hand'])@(axis/np.linalg.norm(axis))
-    hidden.update(np.where((side[:,0]>3.3)&(dist>.08))[0])
-    faces=[row for row in G['body'] if not any(t[0] in hidden for t in row)]
+    faces=[row for i,row in enumerate(G['body']) if i not in cut and not any(t[0] in hidden for t in row)]
     skinpath=next(s for s in z.namelist() if s.startswith('skins/'+skin+'/') and '_diffuse' in s and s.endswith('.png'))
-    meshes.append(prepare(v,UV,faces,'skin',texture(skinpath,1536)))
-    asset=dict(joints={name:arr.round(5).tolist() for name,arr in joints.items() if name in
+    meshes.append(prepare(v,UV,faces,'skin',texture(skinpath,3072 if k=='rh' else 1536)))
+    edge=[[a,m,b,*((v[[l,r,n,t]]*2800).round()/2800).tolist()] for a,m,b,l,r,n,t in ring]
+    asset=dict(width=width,edge=edge,joints={name:arr.round(5).tolist() for name,arr in joints.items() if name in
         ['neck','l-eye','l-upperlid','l-lowerlid','l-shoulder','l-hand','l-elbow','l-upper-leg','l-knee','l-ankle']},meshes=meshes)
+    if k=='rh':asset['handUV']=atlas
     (out/(k+'.js')).write_text('StudioCast.'+k+'='+json.dumps(asset,separators=(',',':'))+';\n')
 
-build('rh',.78*C+.22*A,.28,'1','short02','01','young_caucasian_male2','brownlight','1')
+build('rh',.987,'1','','01','young_caucasian_male2','brownlight','3')
 if '--rh' not in sys.argv:
-    build('lead',.75*A+.25*C,.11,'3','short04','08','young_asian_male','brown','4')
-    build('bass',.92*F+.08*C,.62,'6','afro01','05','young_african_male','brown','3')
-    build('drums',.81*C+.19*F,.48,'4','short01','12','middleage_caucasian_male','green','6')
+    build('lead',1.04,'1','short04','08','young_caucasian_male','brown','4')
+    build('bass',1.07,'6','','05','middleage_caucasian_male','brown','3')
+    build('drums',.987,'4','','12','young_caucasian_male2','brown','6')
