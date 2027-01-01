@@ -1,6 +1,6 @@
 # From estimated tabs to a verifiable guitar lesson
 
-Assessment before implementation · 31 December 2026 · [7a536a8](https://github.com/vidanamario/suno-rehearsal/tree/7a536a8) · [running V5.2](https://vidanamario.github.io/suno-rehearsal/?v=52)
+Assessment before implementation · 31 December 2026 · [7a536a8](https://github.com/vidanamario/pm-rehearsal/tree/7a536a8) · live V5.2 at time of review
 
 ## Decision
 
