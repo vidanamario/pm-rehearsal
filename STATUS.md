@@ -1,8 +1,14 @@
-# PM Rehearsal · 7.1
+# PM Rehearsal · 7.2
 
-[Open rehearsal](https://vidanamario.github.io/pm-rehearsal/?v=71) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Development log](docs/handoffs/20261231-original-cast-v71.md)
+[Open rehearsal](https://vidanamario.github.io/pm-rehearsal/?v=72) · [Open chord study](https://vidanamario.github.io/pm-rehearsal/study.html) · [Development log](docs/handoffs/20270101-v72-styles.md)
 
 The nine existing arrangements remain listening-based estimates. The four-bar study is a separate deterministic exercise. No external service or new runtime dependency is required.
+
+## V7.2 character styles
+
+Realistic is the default. Anime and Arcade 3D change the look and expressive gestures. All three use the same contact geometry. Run `python tests/styles.py` for the nine style and instrument combinations. The same 72 poses and 63 pick targets per combination give 648 pose checks and 567 pick checks in total. The maximum absolute contact error stayed at 0.031 mm, rounded up, as in V7.1.
+
+Run `python tests/motion.py --compare` for the 800-sample V7.1 comparison. The median angle between the forearm and the hand axis fell from 67.48° to 57.16° on the fretting side and 37.71° to 33.33° on the picking side. Peak picking elbow displacement increased slightly, from 9.11 to 9.27 mm per 16 ms. See the [motion table](docs/handoffs/20270101-v72-styles.md) for details and limitations.
 
 ## Checked exercise
 
@@ -31,24 +37,24 @@ Chromium sampled the deformed left hand at 72 poses per guitar, with 11 fretted 
 
 Pad clearance is the difference between the front of the string and the nearest surface at that string's center plane. Small negative values model slight overlap. The maximum column rounds up and minima round down. Finger spacing samples eight points per phalanx and excludes the thumb. Maximum sampled PIP and DIP flexion was 103.54° and 74.55° rounded up, within the 110° and 80° engineering limits. The four solved digits had less than 0.001 mm of segment-length error.
 
-V7.0 measured 0.043 mm maximum absolute error and 2.225 mm minimum open clearance on these tapered string paths. V7.1 measured 0.031 mm and 2.322 mm. The same four known grips are used for calibration and evaluation. These values apply only to this exercise.
+V7.0 measured 0.043 mm maximum absolute error and 2.225 mm minimum open clearance on these tapered string paths. Both V7.1 and V7.2 measured 0.031 mm and 2.322 mm. The same four known grips are used for calibration and evaluation. These values apply only to this exercise.
 
-Run `python tests/cast.py` for the four identity checks and the 116-pose wrist test. At each sample the hand and arm boundaries on the study Strat were within 0.001 mm on both wrists. Repeating a seek produced the same wrist locations. In the sample window over the picking area, the lowest hand vertex was 5.14 mm above the nominal plane. This last check excludes the plectrum and uses a rectangular window, so it does not rule out contacts with hardware or collisions outside that area.
+Run `python tests/cast.py` for the four identity checks and the 116-pose wrist test. At each sample the hand and arm boundaries on the study Strat were within 0.001 mm on both wrists. Repeating a seek produced the same wrist locations. In the sample window over the picking area, the lowest hand vertex was 5.57 mm above the nominal plane. This last check excludes the plectrum and uses a rectangular window, so it does not rule out contacts with hardware or collisions outside that area.
 
 ## Frame measurements
 
 Run `python tests/performance.py`. These are 80 consecutive intervals per case in Playwright Chromium 156.0.8078.4 on Windows, ANGLE D3D11 on Intel UHD, i5-12450HX, 16 GB RAM. The system also reports an RTX 4050 Laptop GPU. Chromium used the integrated adapter. The benchmark advances the pose and renders the local rehearsal scene without audio decode. Timing varies with system load. The narrow viewport uses the same laptop GPU.
 
-| Preset | View | Canvas pixels | Mean FPS | p95 frame ms |
-|---|---|---:|---:|---:|
-| Performance | Multi-view | 1045 × 470 | 60.0 | 16.8 |
-| Balanced | Multi-view | 1045 × 470 | 60.0 | 16.7 |
-| Balanced | Band | 1045 × 470 | 45.3 | 33.4 |
-| High quality | Multi-view | 1567 × 705 | 40.3 | 33.4 |
-| High quality | Player | 1567 × 705 | 60.0 | 16.7 |
-| Performance | Multi-view at 390 CSS px | 368 × 380 | 60.0 | 16.8 |
+| Preset | View | Canvas pixels | V7.1 rerun FPS | V7.2 FPS | V7.2 p95 ms |
+|---|---|---:|---:|---:|---:|
+| Performance | Multi-view | 1045 × 470 | 57.8 | 60.0 | 16.7 |
+| Balanced | Multi-view | 1045 × 470 | 42.1 | 51.1 | 33.3 |
+| Balanced | Band | 1045 × 470 | 21.7 | 39.3 | 33.4 |
+| High quality | Multi-view | 1567 × 705 | 30.8 | 36.1 | 33.4 |
+| High quality | Player | 1567 × 705 | 59.3 | 44.9 | 33.4 |
+| Performance | Multi-view at 390 CSS px | 368 × 380 | 60.0 | 60.0 | 16.8 |
 
-V7.0 measured 53.9 FPS for Balanced multi-view and 46.6 FPS in the band view. V7.1 reached the 60 FPS target in Balanced multi-view in this run. The full band and high-quality multi-view remain below target. Treat differences between brief runs as indicative. Physical mobile performance and device output latency remain unmeasured. Next profile shadow passes and off-camera skinning on the discrete GPU and a real phone. See the [V7 development log](docs/handoffs/20261231-studio-v7.md) and [V6 measurements](https://github.com/vidanamario/pm-rehearsal/blob/2e34938/STATUS.md).
+The table compares a local rerun of the V7.1 code with V7.2 in Realistic mode on the same laptop. The previous [V7.1 release measurements](https://github.com/vidanamario/pm-rehearsal/blob/7a9511f/STATUS.md) were 60 FPS for Balanced multi-view and 45.3 FPS in the band view. The differences between those readings and the rerun show the variability of short samples. The final V7.2 run followed geometric detail reduction at a distance, cached hair construction and a faster hand normal calculation. High-quality Player still renders the dense face and layered hair and ran slower than the V7.1 rerun. Try Performance for smooth playback. Physical phone performance, discrete GPU results and device playback latency remain unmeasured.
 
 ## Boundaries and next experiment
 

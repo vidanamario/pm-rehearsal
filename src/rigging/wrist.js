@@ -38,6 +38,7 @@ function wristJoin(T,k,side,rig,parent,object){
  const {position,normal}=rig.skinGeo.attributes;
  const seam=new Map();
  for(let j=0;j<position.count;j++){
+  if(Math.abs(position.getX(j))<4)continue;
   const key=V().fromBufferAttribute(position,j).toArray().map(t=>Math.round(t*2800)).join();
   seam.set(key,V().fromBufferAttribute(normal,j));
  }
@@ -80,4 +81,27 @@ function wristJoin(T,k,side,rig,parent,object){
   }
  }
  return {close,smooth};
+}
+
+// Accumulate the same area-weighted triangle normals as BufferGeometry.
+// The hand topology is constant, so use the contiguous float buffers
+// directly on this hot path (eight moving hands in band view).
+function handNormals(geometry){
+ const p=geometry.attributes.position.array,attr=geometry.attributes.normal;
+ const n=attr.array,tri=geometry.index.array;
+ n.fill(0);
+ for(let j=0;j<tri.length;j+=3){
+  const a=tri[j]*3,b=tri[j+1]*3,c=tri[j+2]*3;
+  const x=p[c]-p[b],y=p[c+1]-p[b+1],z=p[c+2]-p[b+2];
+  const u=p[a]-p[b],v=p[a+1]-p[b+1],w=p[a+2]-p[b+2];
+  const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+  n[a]+=nx;n[a+1]+=ny;n[a+2]+=nz;
+  n[b]+=nx;n[b+1]+=ny;n[b+2]+=nz;
+  n[c]+=nx;n[c+1]+=ny;n[c+2]+=nz;
+ }
+ for(let i=0;i<n.length;i+=3){
+  const x=n[i],y=n[i+1],z=n[i+2],scale=1/(Math.sqrt(x*x+y*y+z*z)||1);
+  n[i]=x*scale;n[i+1]=y*scale;n[i+2]=z*scale;
+ }
+ attr.needsUpdate=true;
 }

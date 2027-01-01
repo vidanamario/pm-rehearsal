@@ -34,31 +34,46 @@ function skinDetail(T,material,k){
  material.roughness=.61;
  material.customProgramCacheKey=()=>'skin-detail-'+k;
  material.onBeforeCompile=s=>{
+  // Simulate diffuse skin fill at a cast shadow edge. Keep the direct
+  // key and the specular highlight, with a softer transition under the frames.
+  s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_begin>',
+   T.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap.*?\)/g,
+    call=>'mix(.31,1.,'+call+')'));
   s.vertexShader='varying vec3 skinPoint;\n'+s.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\nskinPoint=position;');
   s.fragmentShader='varying vec3 skinPoint;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
     #include <roughnessmap_fragment>
-    vec2 xy=vMapUv*5400.;
+    vec2 xy=vMapUv*3410.;
     float pore=fract(52.982*fract(dot(floor(xy),vec2(.06711056,.00583715))))-.5;
-    pore*=1.-smoothstep(.42,2.35,length(fwidth(xy)));
+    pore*=1.-smoothstep(.58,3.85,length(fwidth(xy)));
     roughnessFactor+=pore*.22;
-    diffuseColor.rgb*=1.+pore*.115;
+    diffuseColor.rgb*=1.+pore*.166;
     if(skinPoint.y>6.12){
      vec3 p=skinPoint;
      p.x=abs(p.x);
+     // Warm the cheeks and nose, soften the dark beard edge and add
+     // sub-pixel variation to the jaw. All features follow the bind mesh.
+     float front=smoothstep(1.15,1.45,p.z);
+     float cheeks=exp(-length((p.xy-vec2(.38,7.94))*vec2(5.3,7.1)));
+     float nose=exp(-length((p.xy-vec2(.02,7.79))*vec2(8.,10.)));
+     diffuseColor.rgb*=1.+front*(cheeks+.5*nose)*vec3(.17,-.105,-.07);
+     float corner=exp(-length((p.xy-vec2(.245,7.446))*vec2(32.,40.)));
+     diffuseColor.rgb*=1.-.54*front*corner;
      float cheek=smoothstep(.07,.17,p.z)*(1.-smoothstep(.66,.84,p.x));
-     float jaw=(1.-smoothstep(7.18,7.42,p.y-.82*p.x))*smoothstep(6.96,7.19,p.y);
+     float jaw=(1.-smoothstep(7.09,7.43,p.y-.85*p.x))*smoothstep(6.96,7.19,p.y);
      float mouth=smoothstep(.11,.23,length(vec2(p.x,p.y-7.46)));
      float stubble=cheek*jaw*mouth;
      vec2 root=vMapUv*2670.;
      float strand=fract(52.982*fract(dot(floor(root),vec2(.06711056,.00583715))));
      float hair=1.-smoothstep(.28,.47,strand);
-     float coverage=mix(hair,.37,smoothstep(.38,1.6,length(fwidth(root))));
-     diffuseColor.rgb*=1.-stubble*(.42+.54*coverage)*${{rh:'.37',lead:'.69',drums:'.67',bass:'1.05'}[k]};
+     float coverage=mix(hair,.33,smoothstep(.45,2.8,length(fwidth(root))));
+     diffuseColor.rgb*=1.-stubble*(.34+.61*coverage)*${{rh:'.53',lead:'.69',drums:'.67',bass:'1.05'}[k]};
      float upper=exp(-pow(abs(p.y+.23*p.x-7.59)*15.,2.))*smoothstep(1.34,1.5,p.z);
-    diffuseColor.rgb*=1.-upper*.69;
+    diffuseColor.rgb*=1.-upper*.77;
     float occ=exp(-pow(abs(p.y-8.13)*5.2,2.)-pow(abs(p.x-.33)*3.54,2.));
      diffuseColor.rgb*=1.-occ*${k==='drums'?'.07':'.41'};
+     float brow=exp(-pow(abs(p.y+.79*p.x-9.018)*5.,2.))*front;
+     diffuseColor.rgb*=1.-brow*${k==='rh'?'.25':'.0'};
      float sideburn=smoothstep(.45,.75,p.x)*smoothstep(7.9,8.45,p.y);
      diffuseColor.rgb*=1.-sideburn*${k==='bass'?'.0':'.32'};
      diffuseColor.rgb*=1.-.26*exp(-pow(abs(p.y-6.94)*3.1,2.))*smoothstep(.15,1.07,p.z);

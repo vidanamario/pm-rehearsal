@@ -16,3 +16,6 @@
 #instrument [hidden],#quality[hidden]{display:none}
 #quality{font:12px "Segoe UI",sans-serif;padding:5px}
 @media(max-width:600px){#instrument div{order:3;width:100%}#instrument button{width:18px;height:18px}}
+
+#characterStyle{background:white;color:#222;border:1px solid #dedede;border-radius:5px;font:600 12px "Segoe UI",sans-serif;padding:5px;max-width:115px}
+#characterStyle[hidden]{display:none}

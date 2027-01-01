@@ -90,7 +90,7 @@ def texture(path,size,normal=False):
     im.save(stream,'WEBP',quality=84 if normal else 89,method=4)
     return 'data:image/webp;base64,'+encode(stream.getvalue())
 
-def prepare(verts,uv,faces,kind,albedo,norm=None):
+def prepare(verts,uv,faces,kind,albedo,norm=None,coarse=None):
     ids={}; tri=[]; v=[];u=[]
     for face in faces:
         polygon=[]
@@ -103,8 +103,14 @@ def prepare(verts,uv,faces,kind,albedo,norm=None):
     a=np.array(v)
     print(kind,len(ids),len(tri)//3,a.min(0).round(2),a.max(0).round(2))
     packed=encode(np.rint(a*2800).astype('<i2'))
-    return dict(kind=kind,position=packed,uv=encode(np.rint(np.array(u)*16000).astype('<i2')),
+    result=dict(kind=kind,position=packed,uv=encode(np.rint(np.array(u)*16000).astype('<i2')),
                 index=encode(np.array(tri,'<u2')),color=albedo,normal=norm)
+    if coarse:
+        # All original points are retained. Only indices change for distant
+        # shots, so there is no duplicate texture, skin or animation rig.
+        indices=[ids[row[j]] for row in coarse for j in (0,1,2,0,2,3)]
+        result['coarse']=encode(np.array(indices,'<u2'))
+    return result
 
 # The V6 hand is one Catmull-Clark step over these quads, in OBJ order.
 # Keep the exact topology, including all the seams in the original UV atlas.
@@ -168,6 +174,41 @@ def sleeves(vs,uv,faces,k,joints):
         if len(poly)>=3:trim.append(poly)
     return np.array(p),np.array(t),trim
 
+def refine_face(v,uv,faces):
+    """Interpolate one curved patch per face without moving V6 landmarks."""
+    src=np.asarray(faces)
+    pts=v[src[:,:,0]]
+    normals=np.cross(pts[:,2]-pts[:,0],pts[:,3]-pts[:,1])
+    n=np.zeros_like(v)
+    for corner in range(4):
+        np.add.at(n,src[:,corner,0],normals)
+    n/=np.maximum(1e-10,np.linalg.norm(n,axis=1)[:,None])
+    verts=list(v);tex=list(uv);split=[];edges={}
+    def point(row):
+        key=tuple(sorted(row))
+        if key in edges:return edges[key]
+        ids=[i for i,_ in row]
+        pos=v[ids];directions=n[ids]
+        center=pos.mean(0)
+        # Project onto the corner tangent planes. Fade to linear interpolation
+        # at the neck and across sharp creases around the eyelids and mouth.
+        shift=directions*np.sum((pos-center)*directions,axis=1)[:,None]
+        weight=.46*np.clip((center[1]-6.58)/.25,0,1)*np.clip((np.linalg.norm(directions.mean(0))-.79)*6,0,1)
+        edges[key]=(len(verts),len(tex))
+        verts.append(center+weight*shift.mean(0))
+        tex.append(uv[[j for _,j in row]].mean(0))
+        return edges[key]
+    for i,row in enumerate(faces):
+        if pts[i,:,1].max()<6.55:
+            split.append(row)
+            continue
+        mid=point(row)
+        cuts=[point((a,b)) for a,b in zip(row,row[1:]+row[:1])]
+        for j,a in enumerate(row):
+            split.append([a,cuts[j],mid,cuts[j-1]])
+    return np.array(verts),np.array(tex),split
+
+
 def build(k,width,suit,hair,brows,skin,eyes,shoes):
     v=V+C+M
     v[:,0]*=1+(width-1)*np.clip((v[:,1]-6.7)/.44,0,1)
@@ -192,7 +233,8 @@ def build(k,width,suit,hair,brows,skin,eyes,shoes):
         meshes.append(prepare(vs,uv,faces,kind,tex,normal))
     faces=[row for i,row in enumerate(G['body']) if i not in cut and not any(t[0] in hidden for t in row)]
     skinpath=next(s for s in z.namelist() if s.startswith('skins/'+skin+'/') and '_diffuse' in s and s.endswith('.png'))
-    meshes.append(prepare(v,UV,faces,'skin',texture(skinpath,3072 if k=='rh' else 1536)))
+    surface=refine_face(v,UV,faces) if k=='rh' else (v,UV,faces)
+    meshes.append(prepare(*surface,'skin',texture(skinpath,3072 if k=='rh' else 1536),coarse=faces if k=='rh' else None))
     edge=[[a,m,b,*((v[[l,r,n,t]]*2800).round()/2800).tolist()] for a,m,b,l,r,n,t in ring]
     asset=dict(width=width,edge=edge,joints={name:arr.round(5).tolist() for name,arr in joints.items() if name in
         ['neck','l-eye','l-upperlid','l-lowerlid','l-shoulder','l-hand','l-elbow','l-upper-leg','l-knee','l-ankle']},meshes=meshes)

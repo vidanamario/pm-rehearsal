@@ -28,11 +28,15 @@ const lesson = (() => {
       return {x:300-p.mm/1.835,y,bar:y,contact:clamp(1-p.lift/3),z,padY:-.05*treble,lift:0};
     });
     const y=sy(h.pick.s,'rh');
+    // Sample across the loop boundary. The larger joints anticipate
+    // several string crossings while the plectrum follows the exact score.
+    const at=dt=>Guitar.pose(score,(pos+score.duration+dt)%score.duration).pick;
+    const pre=at(-.058),post=at(.058),lead=at(.023),lag=at(-.023);
+    const support=(pre.s+post.s+2*(lag.s+lead.s)+3*h.pick.s)/9;
     return {pts,x:300-h.center/1.835,depth:0,px:-20+.25*y,y,
       roll:.018*y,clearance:.105*h.pick.lift,travel:h.u,
-      // Blend direction over the free return, away from string contacts.
-      sweep:(Guitar.pose(score,Math.min(score.duration,pos+.018)).pick.s-
-             Guitar.pose(score,Math.max(0,pos-.018)).pick.s)*.46,
+      sweep:(post.s-pre.s)*.18,
+      support:sy(support,'rh')*.018,load:(pre.lift+post.lift+lead.lift+lag.lift)*.25,
       release:h.pick.lift};
   }
 
